@@ -1,0 +1,473 @@
+// Credential-free smoke test for the studio routes (local fixture DB, not deployment).
+import { application } from "../functions/routes.mjs";
+
+class BackendError extends Error {
+  constructor(code, status) {
+    super(code);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+class Query {
+  constructor(db, table) {
+    this.db = db;
+    this.table = table;
+    this.filters = [];
+    this.mode = "select";
+    this.payload = null;
+    this.conflict = "";
+    this.projection = "*";
+    this.limitN = Infinity;
+    this.orderBy = null;
+  }
+  select(cols) { this.projection = cols || "*"; return this; }
+  eq(col, val) { this.filters.push([col, val]); return this; }
+  order(col, opts = {}) { this.orderBy = [col, opts.ascending !== false]; return this; }
+  limit(n) { this.limitN = n; return this; }
+  insert(payload) { this.mode = "insert"; this.payload = payload; return this; }
+  insertIfAbsent(payload, opts = {}) { this.mode = "insertIfAbsent"; this.payload = payload; this.conflict = opts.onConflict || ""; return this; }
+  update(patch) { this.mode = "update"; this.payload = patch; return this; }
+  delete() { this.mode = "delete"; return this; }
+  async run() {
+    const table = this.db.table(this.table);
+    if (this.mode === "insert" || this.mode === "insertIfAbsent") {
+      let inserted = [];
+      if (this.mode === "insertIfAbsent" && this.conflict) {
+        const keys = this.conflict.split(",").map((k) => k.trim());
+        const exists = table.some((row) => keys.every((key) => row[key] === this.payload[key]));
+        if (!exists) inserted = this.db.add(this.table, [this.payload]);
+      } else {
+        inserted = this.db.add(this.table, [this.payload]);
+      }
+      return { data: this.db.project(inserted, this.projection), error: null };
+    }
+    let matched = table.filter((row) => this.filters.every(([col, val]) => row[col] === val));
+    if (this.mode === "delete") {
+      this.db.tables[this.table] = table.filter((row) => !this.filters.every(([col, val]) => row[col] === val));
+      return { data: this.db.project(matched, this.projection), error: null };
+    }
+    if (this.mode === "update") {
+      matched.forEach((row) => Object.assign(row, this.payload));
+      return { data: this.db.project(matched, this.projection), error: null };
+    }
+    if (this.orderBy) {
+      const [col, asc] = this.orderBy;
+      matched = [...matched].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1));
+    }
+    return { data: this.db.project(matched.slice(0, this.limitN), this.projection), error: null };
+  }
+  then(resolve, reject) { return this.run().then(resolve, reject); }
+}
+
+class FakeDb {
+  constructor() {
+    this.tables = { admins: [], orders: [], contacts: [], conversations: [], messages: [], campaigns: [], notifications: [] };
+  }
+  table(name) {
+    if (!this.tables[name]) this.tables[name] = [];
+    return this.tables[name];
+  }
+  add(name, records) {
+    const inserted = records.map((record) => ({
+      id: record.id || crypto.randomUUID(),
+      ...record,
+    }));
+    this.tables[name].push(...inserted);
+    return inserted;
+  }
+  project(records, projection) {
+    if (!projection || projection === "*") return records;
+    return records.map((row) => Object.fromEntries(projection.split(",").map((col) => [col.trim(), row[col.trim()]])));
+  }
+  from(name) { return new Query(this, name); }
+}
+
+const db = new FakeDb();
+const requireUser = () => ({ id: "owner-1", name: "James Mbise", picture: "" });
+const handle = application({ db, requireUser, BackendError });
+
+async function call(method, path, body, headers = {}) {
+  const request = new Request(`https://localhost/functions/v1/app${path}`, {
+    method,
+    headers: body ? { "Content-Type": "application/json", ...headers } : headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const response = await handle({ request }).catch((error) => {
+    if (error?.code) return Response.json({ ok: false, error: error.code }, { status: error.status || 500 });
+    throw error;
+  });
+  const data = await response.json();
+  return { status: response.status, data };
+}
+
+const checks = [];
+function expect(label, condition, detail = "") {
+  checks.push({ label, ok: !!condition, detail });
+  console.log(`${condition ? "PASS" : "FAIL"}  ${label}${condition || !detail ? "" : ` — ${detail}`}`);
+}
+
+const visitorKey = crypto.randomUUID();
+const orderKey = crypto.randomUUID();
+
+const health = await call("GET", "/api/health");
+expect("health", health.status === 200 && health.data.ok === true);
+
+const order = await call("POST", "/api/orders", {
+  key: orderKey,
+  name: "Amina Test",
+  email: "amina@example.com",
+  phone: "+255 700 000 000",
+  address: "12 Test Road, Arusha, Tanzania",
+  newsletter: true,
+  items: [{ slug: "atlas", size: "M", frame: "black", qty: 2 }],
+});
+expect("order created", order.status === 201 && order.data.number?.startsWith("JM-"), JSON.stringify(order.data));
+expect("order totals computed server-side", order.data.subtotal === 660 && order.data.shipping === 0 && order.data.total === 660, JSON.stringify(order.data));
+expect("order item labelled", order.data.items?.[0]?.title === "Matriarch" && order.data.items[0].frameLabel === "Black oak");
+expect("invoice issued automatically", typeof order.data.invoiceNumber === "string" && order.data.invoiceNumber.startsWith("INV-"), JSON.stringify(order.data));
+expect("customer acknowledgement queued", order.data.noticeStatus === "ready");
+
+const retry = await call("POST", "/api/orders", {
+  key: orderKey,
+  name: "Amina Test",
+  email: "amina@example.com",
+  phone: "+255 700 000 000",
+  address: "12 Test Road, Arusha, Tanzania",
+  items: [{ slug: "atlas", size: "M", frame: "black", qty: 2 }],
+});
+expect("order retry is idempotent", retry.status === 200 && retry.data.number === order.data.number);
+expect("one order row", db.table("orders").length === 1);
+expect("contact captured from checkout", db.table("contacts").some((c) => c.email === "amina@example.com" && c.marketing_opt_in === true));
+expect("order alert recorded", db.table("notifications").some((n) => n.kind === "order"));
+
+const badOrder = await call("POST", "/api/orders", { key: "nope", name: "", email: "x", items: [] });
+expect("invalid order rejected", badOrder.status === 400);
+
+const inquiry = await call("POST", "/api/contact", {
+  name: "Baraka Test",
+  email: "baraka@example.com",
+  phone: "+255 711 222 333",
+  topic: "Camera rental",
+  message: "Do you have the 600mm free next month?",
+  newsletter: true,
+});
+expect("contact inquiry saved", inquiry.status === 201 && db.table("contacts").some((c) => c.email === "baraka@example.com" && c.topic === "Camera rental"));
+
+const chat = await call("POST", "/api/chat", {
+  visitorKey,
+  name: "Neema Test",
+  email: "neema@example.com",
+  phone: "+255 754 111 222",
+  body: "Hello James — is the leopard print available large?",
+});
+expect("customer chat message saved", chat.status === 201 && chat.data.conversationId);
+const poll = await call("GET", `/api/chat?visitorKey=${visitorKey}`);
+expect("visitor chat poll", poll.status === 200 && poll.data.messages?.length === 1 && poll.data.messages[0].sender === "customer");
+const chatBad = await call("GET", "/api/chat?visitorKey=bad");
+expect("invalid visitor key rejected", chatBad.status === 400);
+
+const meBefore = await call("GET", "/api/admin/me");
+expect("admin me before claim", meBefore.status === 200 && meBefore.data.isAdmin === false && meBefore.data.claimed === false);
+
+const claim = await call("POST", "/api/admin/claim", { email: "hello@jamesmbise.photo" });
+expect("studio claimed", claim.status === 201 && claim.data.isAdmin === true);
+const meAfter = await call("GET", "/api/admin/me");
+expect("admin me after claim", meAfter.data.isAdmin === true && meAfter.data.email === "hello@jamesmbise.photo");
+
+const overview = await call("GET", "/api/admin/overview");
+expect("overview counts", overview.status === 200 && overview.data.counts.orders === 1 && overview.data.counts.contacts >= 3);
+
+const orders = await call("GET", "/api/admin/orders");
+expect("admin order list", orders.status === 200 && orders.data.orders.length === 1);
+const orderId = orders.data.orders[0].id;
+const patched = await call("PATCH", `/api/admin/orders/${orderId}`, { status: "confirmed" });
+expect("order status update", patched.status === 200 && patched.data.status === "confirmed");
+
+const chats = await call("GET", "/api/admin/chats");
+expect("admin chat list", chats.status === 200 && chats.data.chats.length === 1);
+const conversationId = chats.data.chats[0].id;
+const reply = await call("POST", `/api/admin/chats/${conversationId}/reply`, { body: "Yes — the large is available." });
+expect("owner reply saved", reply.status === 201);
+const thread = await call("GET", `/api/admin/chats/${conversationId}`);
+expect("thread has both sides", thread.data.messages?.length === 2 && thread.data.messages[1].sender === "owner");
+const visitorThread = await call("GET", `/api/chat?visitorKey=${visitorKey}`);
+expect("visitor sees owner reply", visitorThread.data.messages?.length === 2);
+
+const contacts = await call("GET", "/api/admin/contacts");
+expect("contact list exposes phone + opt-in", contacts.status === 200 && contacts.data.contacts.some((c) => c.phone === "+255 711 222 333" && c.marketing_opt_in === true));
+
+const campaign = await call("POST", "/api/admin/campaigns", {
+  subject: "Two new prints from Tarangire",
+  body: "Hello — two new frames are in the print room this week.",
+});
+expect("campaign prepared for opted-in contacts", campaign.status === 201 && campaign.data.campaign.recipient_count === 2 && campaign.data.recipients.length === 2, JSON.stringify(campaign.data));
+
+const post = await call("POST", "/api/admin/posts", {
+  title: "Smoke test field note",
+  excerpt: "A short note from the test fixture.",
+  body: "The light came late and stayed for only a few minutes.\n\n## In the grass\n\nNothing moved until it did.",
+  category: "Field notes",
+  image: "/photos/james-atlas.jpg",
+  published: true,
+});
+expect("journal post created", post.status === 201 && post.data.post?.slug === "smoke-test-field-note", JSON.stringify(post.data));
+const publicPosts = await call("GET", "/api/posts");
+expect("published journal appears publicly", publicPosts.status === 200 && publicPosts.data.posts?.length === 1);
+const publicPost = await call("GET", "/api/posts/smoke-test-field-note");
+expect("journal detail readable", publicPost.status === 200 && publicPost.data.post?.body.includes("In the grass"));
+
+const group = await call("POST", "/api/admin/safari-groups", {
+  title: "Smoke test safari",
+  destination: "Tarangire",
+  start_date: "2027-02-10",
+  end_date: "2027-02-14",
+  price: 2400,
+  deposit: 400,
+  seats: 6,
+  description: "A four-night fixture departure for the smoke test.",
+  itinerary: "Day 1 | Arusha to Tarangire | Gates and a slow drive in.",
+  image: "/photos/james-north-ridge.jpg",
+  status: "open",
+});
+expect("safari group posted", group.status === 201 && group.data.group?.slug === "smoke-test-safari", JSON.stringify(group.data));
+const publicGroups = await call("GET", "/api/safari-groups");
+expect("safari group listed publicly", publicGroups.status === 200 && publicGroups.data.groups?.length === 1 && publicGroups.data.groups[0].seatsTaken === 0);
+const join = await call("POST", "/api/safari-groups/smoke-test-safari/join", {
+  name: "Joiner Test",
+  email: "joiner@example.com",
+  phone: "+255 712 345 678",
+  partySize: 2,
+  message: "Travelling with a friend.",
+});
+expect("safari request accepted", join.status === 201 && join.data.ok === true);
+const adminGroups = await call("GET", "/api/admin/safari-groups");
+expect("admin sees group seats", adminGroups.status === 200 && adminGroups.data.groups?.length === 1);
+const adminRequests = await call("GET", "/api/admin/safari-requests");
+const requestId = adminRequests.data.requests?.[0]?.id;
+expect("owner sees safari request", adminRequests.status === 200 && adminRequests.data.requests?.length === 1 && adminRequests.data.requests[0].party_size === 2);
+const confirmRequest = await call("PATCH", `/api/admin/safari-requests/${requestId}`, { status: "confirmed" });
+expect("safari request confirmed", confirmRequest.status === 200 && confirmRequest.data.status === "confirmed");
+const groupAfter = await call("GET", "/api/safari-groups/smoke-test-safari");
+expect("confirmed guests counted", groupAfter.data.group?.seatsTaken === 2);
+
+const invoices = await call("GET", "/api/admin/invoices");
+expect("invoice listed for owner", invoices.status === 200 && invoices.data.invoices?.length === 1);
+const invoiceNumber = invoices.data.invoices[0].invoice_number;
+const invoiceView = await call("GET", `/api/invoices/${invoiceNumber}`);
+expect("invoice readable by capability link", invoiceView.status === 200 && invoiceView.data.invoice?.total === 660);
+const paid = await call("PATCH", `/api/admin/invoices/${invoices.data.invoices[0].id}`, { status: "paid" });
+expect("invoice marked paid", paid.status === 200 && paid.data.status === "paid");
+const invoicePaid = await call("GET", `/api/invoices/${invoiceNumber}`);
+expect("invoice status reflected", invoicePaid.data.invoice?.status === "paid");
+
+const ordersWithNotice = await call("GET", "/api/admin/orders");
+const noticeId = ordersWithNotice.data.orders?.[0]?.notice?.id;
+expect("customer acknowledgement attached to order", typeof noticeId === "string" && ordersWithNotice.data.orders[0].invoice?.invoice_number === invoiceNumber);
+const noticeSent = await call("PATCH", `/api/admin/notices/${noticeId}`, { status: "sent" });
+expect("customer acknowledgement marked sent", noticeSent.status === 200 && noticeSent.data.status === "sent");
+
+const alerts = await call("GET", "/api/admin/alerts");
+expect("alerts feed", alerts.status === 200 && alerts.data.alerts.length >= 3 && alerts.data.whatsapp === "255747534320");
+
+// ---- Safari Store --------------------------------------------------------
+const storeList = await call("GET", "/api/store/products?limit=48");
+expect("store demo catalogue fallback", storeList.status === 200 && storeList.data.catalogue === "demo" && storeList.data.products.length >= 18, JSON.stringify(storeList.data).slice(0, 200));
+expect("store categories counted", storeList.data.categories?.length === 6 && storeList.data.categories.some((c) => c.key === "tshirts" && c.count >= 3));
+
+const tees = await call("GET", "/api/store/products?category=tshirts&sort=price-asc");
+expect("store category filter", tees.status === 200 && tees.data.products.every((p) => p.category === "tshirts"));
+expect("store sort by price", tees.data.products[0].price <= tees.data.products[tees.data.products.length - 1].price);
+
+const search = await call("GET", "/api/store/products?q=leopard");
+expect("store search", search.status === 200 && search.data.products.length >= 1 && search.data.products.some((p) => /leopard/i.test(p.name)));
+
+const detail = await call("GET", "/api/store/products/acacia-field-shirt");
+expect("store product detail", detail.status === 200 && detail.data.product.price === 98000 && detail.data.product.variants.length === 2);
+expect("store related products", detail.data.related?.length === 3);
+const missingProduct = await call("GET", "/api/store/products/does-not-exist");
+expect("store unknown product 404", missingProduct.status === 404);
+
+const shipping = await call("GET", "/api/store/shipping");
+expect("store shipping zones", shipping.status === 200 && shipping.data.zones.length === 4 && shipping.data.countries.includes("Tanzania"));
+
+const badDiscount = await call("POST", "/api/store/discounts/validate", { code: "NOPE", subtotal: 100000 });
+expect("unknown discount rejected", badDiscount.status === 400);
+
+const discount = await call("POST", "/api/admin/store/discounts", {
+  code: "SMOKE10", kind: "percent", amount: 10, minSubtotal: 50000, maxUses: 5,
+});
+expect("admin discount created", discount.status === 201 && discount.data.discount.code === "SMOKE10");
+const validDiscount = await call("POST", "/api/store/discounts/validate", { code: "smoke10", subtotal: 100000 });
+expect("discount validated server-side", validDiscount.status === 200 && validDiscount.data.discount === 10000);
+
+const storeKey = crypto.randomUUID();
+const storeOrder = await call("POST", "/api/store/orders", {
+  key: storeKey,
+  name: "Store Test",
+  email: "store@example.com",
+  phone: "+255 700 111 222",
+  country: "Tanzania",
+  region: "Arusha",
+  city: "Arusha",
+  address: "5 Ngome Road",
+  notes: "Leave with the studio guard.",
+  shippingZoneId: "default:1",
+  paymentMethod: "mpesa",
+  discountCode: "SMOKE10",
+  items: [
+    { slug: "matriarch-tee", selections: { size: "m" }, qty: 2 },
+    { slug: "still-water-mug", selections: {}, qty: 1 },
+  ],
+});
+expect("store order created in test mode", storeOrder.status === 201 && storeOrder.data.order.number?.startsWith("SS-") && storeOrder.data.testMode === true, JSON.stringify(storeOrder.data).slice(0, 300));
+expect(
+  "store totals computed server-side",
+  storeOrder.data.order.subtotal === 174000 &&
+    storeOrder.data.order.discountTotal === 17400 &&
+    storeOrder.data.order.shipping === 5000 &&
+    storeOrder.data.order.total === 161600,
+  JSON.stringify(storeOrder.data.order),
+);
+expect("store order awaits payment", storeOrder.data.order.status === "awaiting_payment" && storeOrder.data.order.paymentStatus === "pending");
+expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && db.table("store_products").length === 0);
+
+const storeRetry = await call("POST", "/api/store/orders", {
+  key: storeKey,
+  name: "Store Test",
+  email: "store@example.com",
+  phone: "+255 700 111 222",
+  country: "Tanzania",
+  city: "Arusha",
+  address: "5 Ngome Road",
+  shippingZoneId: "default:1",
+  paymentMethod: "mpesa",
+  items: [{ slug: "matriarch-tee", selections: { size: "m" }, qty: 2 }],
+});
+expect("store order retry is idempotent", storeRetry.status === 200 && storeRetry.data.order.number === storeOrder.data.order.number);
+
+const oversell = await call("POST", "/api/store/orders", {
+  key: crypto.randomUUID(),
+  name: "Store Test",
+  email: "store@example.com",
+  phone: "+255 700 111 222",
+  country: "Tanzania",
+  city: "Arusha",
+  address: "5 Ngome Road",
+  shippingZoneId: "default:1",
+  paymentMethod: "card",
+  items: [{ slug: "matriarch-tee", selections: { size: "m" }, qty: 9 }],
+});
+expect("reserved stock prevents overselling", oversell.status === 409 && oversell.data.error === "stock_unavailable", JSON.stringify(oversell.data));
+
+const noShip = await call("POST", "/api/store/orders", {
+  key: crypto.randomUUID(),
+  name: "Store Test",
+  email: "store@example.com",
+  phone: "+255 700 111 222",
+  country: "Brazil",
+  city: "Sao Paulo",
+  address: "Rua Teste 1",
+  shippingZoneId: "default:1",
+  paymentMethod: "card",
+  items: [{ slug: "still-water-mug", selections: {}, qty: 1 }],
+});
+expect("unconfigured destination rejected", noShip.status === 400 && noShip.data.error === "shipping_unavailable");
+
+const lookup = await call("POST", "/api/store/orders/lookup", { number: storeOrder.data.order.number, email: "store@example.com" });
+expect("order lookup by number + email", lookup.status === 200 && lookup.data.order.number === storeOrder.data.order.number);
+const lookupWrong = await call("POST", "/api/store/orders/lookup", { number: storeOrder.data.order.number, email: "other@example.com" });
+expect("order lookup rejects wrong email", lookupWrong.status === 404);
+
+const noConsent = await call("POST", "/api/store/newsletter", { email: "news@example.com" });
+expect("newsletter requires consent", noConsent.status === 400);
+const newsletter = await call("POST", "/api/store/newsletter", { email: "news@example.com", name: "News Test", consent: true });
+expect("newsletter saves opted-in contact", newsletter.status === 201 && db.table("contacts").some((c) => c.email === "news@example.com" && c.marketing_opt_in === true));
+
+const storeInquiry = await call("POST", "/api/store/inquiries", {
+  name: "Inquiry Test",
+  email: "inquiry@example.com",
+  phone: "+255 755 000 111",
+  topic: "Sizing help",
+  message: "Which size should I take for the Matriarch tee?",
+  consent: true,
+});
+expect("store inquiry captured", storeInquiry.status === 201);
+
+const summary = await call("GET", "/api/admin/store/summary");
+expect("store summary counts", summary.status === 200 && summary.data.counts.orders === 1 && summary.data.counts.awaitingPayment === 1 && summary.data.counts.discounts === 1);
+expect("store summary exposes demo mode", summary.data.catalogue === "demo");
+
+const storeOrders = await call("GET", "/api/admin/store/orders");
+const storeOrderId = storeOrders.data.orders?.[0]?.id;
+expect("admin sees store orders", storeOrders.status === 200 && storeOrders.data.orders.length === 1 && storeOrderId);
+
+const realProduct = await call("POST", "/api/admin/store/products", {
+  name: "Smoke Store Shirt",
+  slug: "smoke-store-shirt",
+  category: "clothing",
+  summary: "A real catalogue fixture product for the smoke test.",
+  description: "Created by the smoke test to verify admin product management end to end.",
+  price: 90000,
+  image: "/photos/james-ascent.jpg",
+  gallery: ["/photos/james-ascent.jpg"],
+  variants: [{ id: "size", label: "Size", options: [{ id: "m", label: "M", priceDelta: 0, stock: 5 }, { id: "l", label: "L", priceDelta: 3000, stock: 2 }] }],
+  stock: 0,
+  sku: "JM-XX-001",
+  status: "active",
+  featured: true,
+  demo: false,
+});
+expect("admin product created", realProduct.status === 201 && realProduct.data.product.slug === "smoke-store-shirt" && realProduct.data.product.variants.length === 1, JSON.stringify(realProduct.data).slice(0, 200));
+
+const liveList = await call("GET", "/api/store/products");
+expect("live catalogue replaces demo fallback", liveList.status === 200 && liveList.data.catalogue === "live" && liveList.data.products.length === 1);
+
+const productId = realProduct.data.product.id;
+const patchedProduct = await call("PATCH", `/api/admin/store/products/${productId}`, { price: 95000, featured: false });
+expect("admin product patched", patchedProduct.status === 200 && patchedProduct.data.product.price === 95000 && patchedProduct.data.product.featured === false);
+
+const paidOrder = await call("PATCH", `/api/admin/store/orders/${storeOrderId}`, { paymentStatus: "paid", status: "paid", paymentReference: "TEST-REF-1" });
+expect("payment confirmation allocates stock", paidOrder.status === 200 && paidOrder.data.order.paymentStatus === "paid" && paidOrder.data.order.status === "processing" && paidOrder.data.order.stockCommitted === true, JSON.stringify(paidOrder.data).slice(0, 200));
+expect("demo items are not decremented without live rows", db.table("store_products").find((p) => p.slug === "smoke-store-shirt")?.variants?.[0]?.options?.[0]?.stock === 5);
+
+const discountAfterPay = await call("POST", "/api/store/discounts/validate", { code: "SMOKE10", subtotal: 100000 });
+expect("discount still valid after paid use", discountAfterPay.status === 200);
+expect("discount use counted", db.table("store_discounts")[0].uses === 1);
+
+const cancelOrder = await call("PATCH", `/api/admin/store/orders/${storeOrderId}`, { status: "cancelled" });
+expect("cancellation releases committed stock", cancelOrder.status === 200 && cancelOrder.data.order.stockCommitted === false && cancelOrder.data.order.status === "cancelled");
+
+const zone = await call("POST", "/api/admin/store/shipping-zones", {
+  name: "Smoke zone", countries: ["Tanzania"], fee: 7000, freeOver: 200000, estimate: "2 days (estimated)", sortOrder: 9,
+});
+expect("admin shipping zone created", zone.status === 201 && zone.data.zone.name === "Smoke zone");
+const zonesAdmin = await call("GET", "/api/admin/store/shipping-zones");
+expect("admin shipping zones listed", zonesAdmin.status === 200 && zonesAdmin.data.zones.length === 1);
+
+const design = await call("POST", "/api/admin/store/designs", {
+  name: "Smoke design",
+  subject: "Elephant",
+  collection: "Tarangire",
+  photograph: "/photos/james-still-water.jpg",
+  placements: ["Chest print", "Full back"],
+  status: "active",
+});
+expect("admin design created", design.status === 201 && design.data.design.placements.length === 2);
+const designs = await call("GET", "/api/admin/store/designs");
+expect("admin designs listed", designs.status === 200 && designs.data.designs.length === 1);
+
+const inquiries = await call("GET", "/api/admin/store/inquiries");
+expect("store inquiries listed", inquiries.status === 200 && inquiries.data.inquiries.some((i) => i.email === "inquiry@example.com"));
+
+const deletedProduct = await call("DELETE", `/api/admin/store/products/${productId}`);
+expect("admin product deleted", deletedProduct.status === 200 && db.table("store_products").length === 0);
+
+const imported = await call("POST", "/api/admin/store/products/import-demo");
+expect("demo catalogue imported", imported.status === 201 && imported.data.created >= 18 && db.table("store_products").length >= 18);
+const importedList = await call("GET", "/api/store/products?limit=48");
+expect("imported demo products are clearly marked", importedList.data.catalogue === "live" && importedList.data.products.every((p) => p.demo === true));
+
+const failed = checks.filter((check) => !check.ok);
+console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
+if (failed.length) process.exit(1);

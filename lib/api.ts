@@ -1,0 +1,90 @@
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly status: number = 0,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const MESSAGES: Record<string, string> = {
+  invalid_input: "Please check the details and try again.",
+  payload_too_large: "That message is too long.",
+  network_error: "We could not reach the studio service. Check your connection.",
+  invalid_response: "The studio service returned an unexpected response.",
+  access_denied: "Sign in with a studio account to continue.",
+  forbidden: "This account does not have studio access.",
+  admin_not_setup: "The studio owner has not claimed this dashboard yet.",
+  already_claimed: "This studio dashboard has already been claimed by another account.",
+  not_found: "That record could not be found.",
+  order_unavailable: "The order could not be saved. Please try again.",
+  contact_unavailable: "The message could not be saved. Please try again.",
+  chat_unavailable: "The chat could not be reached. Please try again.",
+  invoice_unavailable: "The invoice could not be prepared. Please try again.",
+  group_unavailable: "That safari group is no longer accepting requests.",
+  group_full: "There are not enough places left on this departure.",
+  count_unavailable: "Studio totals are temporarily unavailable.",
+  request_failed: "The request failed. Please try again.",
+  product_unavailable: "That product is no longer in the store.",
+  stock_unavailable: "That option has just sold out. Reduce the quantity or choose another size.",
+  shipping_unavailable: "We cannot ship to that destination yet. Write to the studio and we will arrange it.",
+  discount_invalid: "That discount code is not valid for this order.",
+  store_unavailable: "The store service is temporarily unavailable. Please try again.",
+};
+
+export async function requestJson(
+  path: string,
+  init: RequestInit = {},
+): Promise<Record<string, unknown>> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  let response: Response;
+  try {
+    response = await fetch(`/functions/v1/app${path}`, {
+      ...init,
+      headers,
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError(MESSAGES.network_error, "network_error");
+  }
+  if (response.status === 401 || response.status === 403) {
+    let code = response.status === 401 ? "access_denied" : "forbidden";
+    try {
+      const denied = (await response.json()) as { error?: string };
+      if (typeof denied?.error === "string") code = denied.error;
+    } catch {
+      // Keep the status-derived code.
+    }
+    throw new ApiError(
+      MESSAGES[code] ?? MESSAGES.access_denied,
+      code,
+      response.status,
+    );
+  }
+  if (response.redirected || !response.headers.get("content-type")?.includes("application/json")) {
+    throw new ApiError(MESSAGES.invalid_response, "invalid_response", response.status);
+  }
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new ApiError(MESSAGES.invalid_response, "invalid_response", response.status);
+  }
+  const body = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  if (!response.ok || body.ok === false) {
+    const code = typeof body.error === "string" ? body.error : "request_failed";
+    throw new ApiError(MESSAGES[code] ?? MESSAGES.request_failed, code, response.status);
+  }
+  return body;
+}
+
+export function postJson(path: string, payload: unknown) {
+  return requestJson(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}

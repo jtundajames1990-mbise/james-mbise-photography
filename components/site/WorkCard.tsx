@@ -1,0 +1,82 @@
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "@/lib/router";
+import { money, type Work } from "@/data/works";
+
+type Props = {
+  work: Work;
+  variant?: "link" | "lightbox";
+  onOpen?: () => void;
+  showPrice?: boolean;
+  priority?: boolean;
+  uniform?: boolean;
+  className?: string;
+};
+
+export function WorkCard({
+  work,
+  variant = "link",
+  onOpen,
+  showPrice = false,
+  priority = false,
+  uniform = false,
+  className = "",
+}: Props) {
+  const aspect = uniform
+    ? "aspect-[3/2]"
+    : work.orientation === "portrait"
+      ? "aspect-[3/4]"
+      : "aspect-[3/2]";
+
+  const body = (
+    <>
+      <div className={`img-zoom relative overflow-hidden bg-secondary ${aspect}`}>
+        <img
+          src={work.image}
+          alt={`${work.title} — ${work.location}, ${work.year}`}
+          loading={priority ? "eager" : "lazy"}
+          className="h-full w-full object-cover"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-[#14452c]/0 transition-colors duration-500 group-hover:bg-[#14452c]/15" />
+        {variant === "link" && (
+          <span className="pointer-events-none absolute right-4 top-4 grid size-9 place-items-center bg-background/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            <ArrowUpRight className="size-4" strokeWidth={1.5} />
+          </span>
+        )}
+      </div>
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div>
+          <h3 className="font-display type-card">
+            {work.title}
+          </h3>
+          <p className="label-caps mt-1.5 text-muted-foreground">
+            {work.location} — {work.year}
+          </p>
+        </div>
+        {showPrice && (
+          <p className="label-caps whitespace-nowrap pt-1 text-muted-foreground">
+            From {money(120)}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  if (variant === "lightbox") {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className={`group block w-full text-left ${className}`}
+        aria-label={`View ${work.title}`}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <Link to={`/shop/${work.slug}`} className={`group block ${className}`}>
+      {body}
+    </Link>
+  );
+}

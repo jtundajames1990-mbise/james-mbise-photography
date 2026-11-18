@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /invoice/
+Disallow: /checkout
+Disallow: /safari-store/checkout
+Disallow: /safari-store/cart
+Disallow: /safari-store/order-confirmation
+
+Sitemap: https://james-photography-8twh6hazued.qoder.website/sitemap.xml

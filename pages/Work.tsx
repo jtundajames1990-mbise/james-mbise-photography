@@ -1,0 +1,108 @@
+import { useMemo, useState } from "react";
+import { works, type Category } from "@/data/works";
+import { WorkCard } from "@/components/site/WorkCard";
+import { shell } from "@/lib/styles";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+const categories: Array<"All" | Category> = [
+  "All",
+  "Wildlife",
+  "Birds",
+  "Landscapes",
+];
+
+export function Work() {
+  const [filter, setFilter] = useState<"All" | Category>("All");
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
+
+  const filtered = useMemo(
+    () => (filter === "All" ? works : works.filter((work) => work.category === filter)),
+    [filter],
+  );
+
+  const openWork = works.find((work) => work.slug === openSlug) ?? null;
+
+  return (
+    <main className={`${shell} py-12 lg:py-20`}>
+      <header className="max-w-3xl">
+        <p className="label-caps text-muted-foreground">The collection</p>
+        <h1 className="font-display type-page mt-3">Work</h1>
+        <p className="mt-6 max-w-xl text-base leading-relaxed text-foreground/80">
+          Ten photographs from the Tanzanian bush, 2023 to 2026. Elephant herds,
+          big cats, birds and the landscapes that hold them — select a frame to
+          see it larger.
+        </p>
+        <p className="label-caps mt-6 text-muted-foreground">
+          {works.length} photographs — northern Tanzania, printed by hand
+        </p>
+      </header>
+
+      <div className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 border-y border-border py-4">
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            onClick={() => setFilter(category)}
+            className={`label-caps border-b pb-1 transition-colors ${
+              filter === category
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            aria-pressed={filter === category}
+          >
+            {category}
+          </button>
+        ))}
+        <span className="label-caps ml-auto text-muted-foreground">
+          {String(filtered.length).padStart(2, "0")} shown
+        </span>
+      </div>
+
+      <div className="mt-10 columns-1 gap-6 sm:columns-2 lg:columns-3 lg:gap-8">
+        {filtered.map((work) => (
+          <div key={work.slug} className="mb-12 break-inside-avoid">
+            <WorkCard
+              work={work}
+              variant="lightbox"
+              onOpen={() => setOpenSlug(work.slug)}
+            />
+          </div>
+        ))}
+      </div>
+
+      <Dialog open={!!openWork} onOpenChange={(open) => !open && setOpenSlug(null)}>
+        <DialogContent className="max-w-[min(92vw,1100px)] gap-0 border-border bg-background p-0 sm:max-w-[min(92vw,1100px)]">
+          {openWork && (
+            <>
+              <div className="flex max-h-[76vh] items-center justify-center bg-[#0b1410]/95 p-2 sm:p-4">
+                <img
+                  src={openWork.image}
+                  alt={`${openWork.title} — ${openWork.location}, ${openWork.year}`}
+                  className="max-h-[72vh] w-auto max-w-full object-contain"
+                />
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-border px-5 py-4">
+                <div>
+                  <DialogTitle className="font-display type-card">
+                    {openWork.title}
+                  </DialogTitle>
+                  <DialogDescription className="label-caps mt-1 text-muted-foreground">
+                    {openWork.location} — {openWork.year}
+                  </DialogDescription>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                  {openWork.blurb}
+                </p>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+}

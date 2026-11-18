@@ -1,0 +1,88 @@
+import { ArrowUpRight, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
+import { Link } from "@/lib/router";
+import { useStoreCart } from "@/lib/store-cart";
+import {
+  categoryName,
+  defaultSelections,
+  stockLabel,
+  tzs,
+  variantLabel,
+  type StoreProduct,
+} from "@/data/store";
+
+export function ProductCard({ product, priority = false }: { product: StoreProduct; priority?: boolean }) {
+  const { add } = useStoreCart();
+  const selections = defaultSelections(product);
+  const stock = stockLabel(product, selections);
+  const soldOut = stock.tone === "sold";
+
+  const quickAdd = () => {
+    add(product, selections, 1);
+    toast("Added to the store bag", {
+      description: `${product.name}${product.variants.length ? ` — ${variantLabel(product, selections)}` : ""}`,
+    });
+  };
+
+  return (
+    <article className="group flex flex-col">
+      <Link
+        to={`/safari-store/product/${product.slug}`}
+        className="relative block overflow-hidden bg-secondary"
+      >
+        <img
+          src={product.image}
+          alt={`${product.name} — design preview`}
+          loading={priority ? "eager" : "lazy"}
+          className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]"
+        />
+        {product.demo && (
+          <span className="absolute left-3 top-3 bg-store-paper/95 px-2 py-1 label-caps text-store-charcoal">
+            Demo
+          </span>
+        )}
+        {soldOut && (
+          <span className="absolute inset-x-0 bottom-0 bg-store-charcoal/85 py-2 text-center label-caps text-store-paper">
+            Sold out
+          </span>
+        )}
+      </Link>
+
+      <div className="flex flex-1 flex-col pt-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="label-caps text-muted-foreground">{categoryName(product.category)}</p>
+            <h3 className="mt-1 font-display text-lg leading-tight">
+              <Link to={`/safari-store/product/${product.slug}`} className="hover:opacity-70">
+                {product.name}
+              </Link>
+            </h3>
+          </div>
+          <p className="shrink-0 text-right text-sm tabular-nums">{tzs(product.price)}</p>
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {product.demo ? "Design preview · " : ""}
+          {stock.text}
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={quickAdd}
+            disabled={soldOut}
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 border border-border px-3 label-caps transition-colors hover:border-foreground hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-40"
+          >
+            <ShoppingBag className="size-3.5" strokeWidth={1.5} />
+            {soldOut ? "Sold out" : "Add to bag"}
+          </button>
+          <Link
+            to={`/safari-store/product/${product.slug}`}
+            className="grid size-9 shrink-0 place-items-center border border-border hover:border-foreground"
+            aria-label={`View ${product.name}`}
+          >
+            <ArrowUpRight className="size-4" strokeWidth={1.5} />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
