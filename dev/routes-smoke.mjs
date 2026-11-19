@@ -1,4 +1,5 @@
 // Credential-free smoke test for the studio routes (local fixture DB, not deployment).
+import { createHmac } from "node:crypto";
 import { application } from "../functions/routes.mjs";
 
 class BackendError extends Error {
@@ -62,7 +63,10 @@ class Query {
 
 class FakeDb {
   constructor() {
-    this.tables = { admins: [], orders: [], contacts: [], conversations: [], messages: [], campaigns: [], notifications: [] };
+    this.tables = {
+      orders: [], contacts: [], conversations: [], messages: [], campaigns: [], notifications: [],
+      studio_users: [], studio_sessions: [], studio_auth_limiter: [],
+    };
   }
   table(name) {
     if (!this.tables[name]) this.tables[name] = [];
@@ -87,18 +91,56 @@ const db = new FakeDb();
 const requireUser = () => ({ id: "owner-1", name: "James Mbise", picture: "" });
 const handle = application({ db, requireUser, BackendError });
 
+let sessionCookie = "";
+
 async function call(method, path, body, headers = {}) {
+  const merged = { ...headers };
+  if (body) merged["Content-Type"] = "application/json";
+  if (path.startsWith("/api/studio") && method !== "GET") merged["x-studio-request"] = "1";
+  if (sessionCookie) merged.Cookie = sessionCookie;
   const request = new Request(`https://localhost/functions/v1/app${path}`, {
     method,
-    headers: body ? { "Content-Type": "application/json", ...headers } : headers,
+    headers: merged,
     body: body ? JSON.stringify(body) : undefined,
   });
   const response = await handle({ request }).catch((error) => {
     if (error?.code) return Response.json({ ok: false, error: error.code }, { status: error.status || 500 });
     throw error;
   });
+  const cookie = response.headers.get("set-cookie");
+  if (cookie) sessionCookie = cookie.split(";")[0];
   const data = await response.json();
   return { status: response.status, data };
+}
+
+// RFC 6238 SHA-1, 6 digits, 30-second steps — computed independently of the
+// server module so the smoke test exercises a real verifier, not itself.
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32Decode(value) {
+  let bits = 0;
+  let acc = 0;
+  const out = [];
+  for (const ch of value.toUpperCase()) {
+    const index = BASE32.indexOf(ch);
+    if (index < 0) return null;
+    acc = ((acc << 5) | index) >>> 0;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((acc >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+function totpNow(secret) {
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const message = Buffer.alloc(8);
+  message.writeUInt32BE(Math.floor(counter / 2 ** 32), 0);
+  message.writeUInt32BE(counter >>> 0, 4);
+  const mac = createHmac("sha1", base32Decode(secret)).update(message).digest();
+  const offset = mac[mac.length - 1] & 0x0f;
+  const binary = ((mac[offset] & 0x7f) << 24) | (mac[offset + 1] << 16) | (mac[offset + 2] << 8) | mac[offset + 3];
+  return String(binary % 1e6).padStart(6, "0");
 }
 
 const checks = [];
@@ -167,13 +209,38 @@ expect("visitor chat poll", poll.status === 200 && poll.data.messages?.length ==
 const chatBad = await call("GET", "/api/chat?visitorKey=bad");
 expect("invalid visitor key rejected", chatBad.status === 400);
 
-const meBefore = await call("GET", "/api/admin/me");
-expect("admin me before claim", meBefore.status === 200 && meBefore.data.isAdmin === false && meBefore.data.claimed === false);
+const deskBefore = await call("GET", "/api/studio/session");
+expect("desk starts unconfigured", deskBefore.status === 200 && deskBefore.data.configured === false && deskBefore.data.signedIn === false, JSON.stringify(deskBefore.data));
 
-const claim = await call("POST", "/api/admin/claim", { email: "hello@jamesmbise.photo" });
-expect("studio claimed", claim.status === 201 && claim.data.isAdmin === true);
-const meAfter = await call("GET", "/api/admin/me");
-expect("admin me after claim", meAfter.data.isAdmin === true && meAfter.data.email === "hello@jamesmbise.photo");
+const unauthorized = await call("GET", "/api/admin/overview");
+expect("desk routes closed without a session", unauthorized.status === 401 && unauthorized.data.error === "login_required", JSON.stringify(unauthorized.data));
+
+const setupStart = await call("POST", "/api/studio/setup/start", {});
+expect("setup issues a one-time key", setupStart.status === 200 && /^[A-Z2-7]{32}$/.test(setupStart.data.secret || ""), JSON.stringify(setupStart.data));
+const totpSecret = setupStart.data.secret;
+
+const weakSetup = await call("POST", "/api/studio/setup/complete", {
+  email: "hello@jamesmbise.photo", password: "too-short", secret: totpSecret, code: totpNow(totpSecret),
+});
+expect("setup rejects short passwords", weakSetup.status === 400);
+
+const badSetupCode = await call("POST", "/api/studio/setup/complete", {
+  email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", secret: totpSecret, code: "000000",
+});
+expect("setup verifies the authenticator code", badSetupCode.status === 401 && badSetupCode.data.error === "invalid_code");
+
+const setupDone = await call("POST", "/api/studio/setup/complete", {
+  email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", secret: totpSecret, code: totpNow(totpSecret),
+});
+expect(
+  "setup signs in and returns recovery codes",
+  setupDone.status === 201 && setupDone.data.recoveryCodes?.length === 8 && sessionCookie.startsWith("studio_session="),
+  JSON.stringify(setupDone.data).slice(0, 200),
+);
+const recoveryCodes = setupDone.data.recoveryCodes;
+
+const sessionAfterSetup = await call("GET", "/api/studio/session");
+expect("session reports the studio account", sessionAfterSetup.data.signedIn === true && sessionAfterSetup.data.recoveryCodesLeft === 8, JSON.stringify(sessionAfterSetup.data));
 
 const overview = await call("GET", "/api/admin/overview");
 expect("overview counts", overview.status === 200 && overview.data.counts.orders === 1 && overview.data.counts.contacts >= 3);
@@ -467,6 +534,48 @@ const imported = await call("POST", "/api/admin/store/products/import-demo");
 expect("demo catalogue imported", imported.status === 201 && imported.data.created >= 18 && db.table("store_products").length >= 18);
 const importedList = await call("GET", "/api/store/products?limit=48");
 expect("imported demo products are clearly marked", importedList.data.catalogue === "live" && importedList.data.products.every((p) => p.demo === true));
+
+// ---- studio sign-in ------------------------------------------------------
+const logout = await call("POST", "/api/studio/logout", {});
+expect("sign out clears the session", logout.status === 200 && sessionCookie === "studio_session=");
+const closedAfterLogout = await call("GET", "/api/admin/store/summary");
+expect("desk closed after sign out", closedAfterLogout.status === 401, JSON.stringify(closedAfterLogout.data));
+
+const wrongPassword = await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "not-the-password", code: totpNow(totpSecret) });
+expect("sign-in rejects a wrong password", wrongPassword.status === 401 && wrongPassword.data.error === "invalid_credentials");
+
+const wrongCode = await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", code: "000000" });
+expect("sign-in requires the second factor", wrongCode.status === 401 && wrongCode.data.error === "invalid_code");
+
+const login = await call("POST", "/api/studio/login", {
+  email: "hello@jamesmbise.photo",
+  password: "smoke-test-studio-password",
+  code: totpNow(totpSecret),
+});
+expect("sign-in with password and authenticator code", login.status === 200 && sessionCookie.startsWith("studio_session="), JSON.stringify(login.data));
+
+const storeAfterLogin = await call("GET", "/api/admin/store/summary");
+expect("studio account manages the Safari Store", storeAfterLogin.status === 200 && storeAfterLogin.data.counts.orders === 1, JSON.stringify(storeAfterLogin.data).slice(0, 200));
+
+const recoveryLogin = await call("POST", "/api/studio/login", {
+  email: "hello@jamesmbise.photo",
+  password: "smoke-test-studio-password",
+  code: recoveryCodes[0],
+});
+expect("recovery code signs in and is spent", recoveryLogin.status === 200 && recoveryLogin.data.recoveryCodesLeft === 7, JSON.stringify(recoveryLogin.data));
+
+const reusedRecovery = await call("POST", "/api/studio/login", {
+  email: "hello@jamesmbise.photo",
+  password: "smoke-test-studio-password",
+  code: recoveryCodes[0],
+});
+expect("spent recovery code cannot be used twice", reusedRecovery.status === 401 && reusedRecovery.data.error === "invalid_code");
+
+const guessBurst = [];
+for (let index = 0; index < 9; index += 1) {
+  guessBurst.push(await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "guess", code: "123456" }));
+}
+expect("sign-in attempts are rate limited", guessBurst.some((result) => result.status === 429), guessBurst.map((result) => result.status).join(","));
 
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);

@@ -406,13 +406,17 @@ export function StoreCheckoutPage() {
               </ul>
 
               <div className="border-t border-border px-5 py-4">
-                <label className="block">
-                  <span className="label-caps text-muted-foreground">Discount code</span>
-                  <div className="mt-2 flex">
+                <details className="group">
+                  <summary className="label-caps flex cursor-pointer list-none items-center justify-between gap-3 text-muted-foreground marker:content-none hover:text-foreground">
+                    <span>Have a discount code?</span>
+                    <span className="text-[11px] normal-case tracking-normal">Optional</span>
+                  </summary>
+                  <div className="mt-3 flex">
                     <input
                       value={code}
                       onChange={(event) => setCode(event.target.value.toUpperCase())}
-                      placeholder="Optional"
+                      placeholder="Enter code"
+                      aria-label="Discount code (optional)"
                       className="h-10 min-w-0 flex-1 border border-border bg-transparent px-3 text-sm uppercase tracking-wide focus:border-foreground focus:outline-none"
                     />
                     <button
@@ -424,13 +428,13 @@ export function StoreCheckoutPage() {
                       {checkingCode ? "…" : "Apply"}
                     </button>
                   </div>
-                </label>
+                  {discountError && <p role="alert" className="mt-2 text-xs text-destructive">{discountError}</p>}
+                </details>
                 {discount && (
-                  <p className="mt-2 text-xs text-emerald-800">
+                  <p className="mt-2 text-xs text-forest">
                     {discount.code} applied — {tzs(discount.discount)} off.
                   </p>
                 )}
-                {discountError && <p role="alert" className="mt-2 text-xs text-destructive">{discountError}</p>}
               </div>
 
               <dl className="space-y-2 border-t border-border px-5 py-4 text-sm">

@@ -6,7 +6,9 @@ import {
   Copy,
   ExternalLink,
   Inbox,
+  KeyRound,
   LogIn,
+  LogOut,
   Mail,
   Map,
   MessageSquare,
@@ -16,11 +18,12 @@ import {
   Receipt,
   RefreshCw,
   Send,
+  ShieldCheck,
   ShoppingBag,
   Users,
 } from "lucide-react";
 import { Link } from "@/lib/router";
-import { ApiError, postJson, requestJson } from "@/lib/api";
+import { ApiError, postJson, requestJson, studioPost } from "@/lib/api";
 import { money } from "@/data/works";
 import { btnPrimary, fieldClass, shell } from "@/lib/styles";
 import { StorePanel } from "@/components/admin/StorePanel";
@@ -197,7 +200,7 @@ type Overview = {
   alerts: AlertRow[];
 };
 
-type TabKey = "overview" | "orders" | "invoices" | "messages" | "contacts" | "journal" | "safaris" | "news" | "store" | "alerts";
+type TabKey = "overview" | "orders" | "invoices" | "messages" | "contacts" | "journal" | "safaris" | "news" | "store" | "alerts" | "account";
 
 const IMAGE_CHOICES = [
   "/photos/james-still-water.jpg",
@@ -246,48 +249,43 @@ function asArray<T>(value: unknown): T[] {
 }
 
 export function Admin() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [session, setSession] = useState<StudioSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [denied, setDenied] = useState<ApiError | null>(null);
-  const [claimEmail, setClaimEmail] = useState("hello@jamesmbise.photo");
-  const [claimError, setClaimError] = useState("");
-  const [claiming, setClaiming] = useState(false);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState<"login" | "setup" | "reset">("login");
 
-  const loadMe = useCallback(async () => {
+  const loadSession = useCallback(async () => {
     try {
-      const data = await requestJson("/api/admin/me");
-      setMe({
-        name: String(data.name ?? ""),
-        picture: String(data.picture ?? ""),
-        isAdmin: data.isAdmin === true,
-        claimed: data.claimed === true,
-        email: String(data.email ?? ""),
-        whatsapp: String(data.whatsapp ?? "255747534320"),
-      });
-      setDenied(null);
+      const data = await requestJson("/api/studio/session");
+      const next: StudioSession = {
+        configured: data.configured === true,
+        signedIn: data.signedIn === true,
+        platformSignedIn: data.platformSignedIn === true,
+        email: typeof data.email === "string" ? data.email : "",
+        recoveryCodesLeft: typeof data.recoveryCodesLeft === "number" ? data.recoveryCodesLeft : 0,
+        createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
+      };
+      setSession(next);
+      setError("");
+      setMode(next.configured ? "login" : "setup");
     } catch (err) {
-      setDenied(err as ApiError);
+      setError((err as ApiError).message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadMe();
-  }, [loadMe]);
+    void loadSession();
+  }, [loadSession]);
 
-  const claim = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setClaiming(true);
-    setClaimError("");
+  const signOut = async () => {
     try {
-      await postJson("/api/admin/claim", { email: claimEmail });
-      await loadMe();
-    } catch (err) {
-      setClaimError((err as ApiError).message || "The dashboard could not be claimed.");
-    } finally {
-      setClaiming(false);
+      await studioPost("/api/studio/logout", {});
+    } catch {
+      // The cookie is cleared on the server response; reload regardless.
     }
+    await loadSession();
   };
 
   if (loading) {
@@ -298,77 +296,551 @@ export function Admin() {
     );
   }
 
-  if (denied) {
+  if (!session) {
     return (
       <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-24`}>
         <p className="label-caps text-muted-foreground">Studio desk</p>
-        <h1 className="font-display type-page mt-3">Sign in to continue.</h1>
+        <h1 className="font-display type-page mt-3">The desk is out of reach.</h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          Orders, chats and contacts are private to the studio. Sign in with the
-          account that owns this site.
+          {error || "The studio service could not be reached."}
         </p>
-        {denied.status === 401 || denied.status === 403 ? (
-          <a
-            href={`/__qoder_auth/start?return_path=${encodeURIComponent("/admin")}`}
-            className={`${btnPrimary} mt-8 inline-flex items-center gap-2`}
-          >
-            <LogIn className="size-4" strokeWidth={1.5} /> Sign in
-          </a>
-        ) : (
-          <button type="button" onClick={() => void loadMe()} className={`${btnPrimary} mt-8`}>
-            Try again
-          </button>
-        )}
+        <button type="button" onClick={() => void loadSession()} className={`${btnPrimary} mt-8 self-start`}>
+          Try again
+        </button>
       </main>
     );
   }
 
-  if (!me?.isAdmin) {
+  if (session.signedIn) {
+    const me: Me = {
+      name: "",
+      picture: "",
+      isAdmin: true,
+      claimed: true,
+      email: session.email || "",
+      whatsapp: "255747534320",
+    };
+    return <StudioDesk me={me} recoveryCodesLeft={session.recoveryCodesLeft ?? 0} onSignOut={signOut} />;
+  }
+
+  if (!session.configured || mode === "setup") {
     return (
-      <main className={`${shell} max-w-xl py-20`}>
-        <p className="label-caps text-muted-foreground">Studio desk</p>
-        <h1 className="font-display type-page mt-3 leading-tight">
-          {me?.claimed ? "This desk belongs to another account." : "Claim the studio desk."}
-        </h1>
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          {me?.claimed
-            ? "The dashboard has already been linked to a signed-in account. Sign in with that account to manage orders, chats and contacts."
-            : "This connects the signed-in site account to the studio dashboard. Only do this once, as the owner — the first account to claim becomes the studio admin."}
-        </p>
-        {!me?.claimed && (
-          <form onSubmit={claim} className="mt-8 border border-border p-6">
-            <label htmlFor="claim-email" className="label-caps mb-2 block">
-              Alert email
-            </label>
-            <input
-              id="claim-email"
-              type="email"
-              required
-              value={claimEmail}
-              onChange={(event) => setClaimEmail(event.target.value)}
-              className={fieldClass}
-            />
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              New-order and new-message alerts can be forwarded here or to
-              WhatsApp +255 747 534 320 with one tap.
+      <AccessShell
+        title={session.configured ? "The desk already has an account." : "Set up the studio desk."}
+        lead={
+          session.configured
+            ? "This site already has a studio account. Sign in with the email, password and verification code you set up."
+            : "The desk now has its own account, separate from any Qoder sign-in. Choose the email you want, set a password and scan the one-time key into an authenticator app — every sign-in then needs that code as well."
+        }
+      >
+        {session.configured ? (
+          <button type="button" onClick={() => setMode("login")} className={`${btnPrimary} mt-8 self-start`}>
+            Go to sign in
+          </button>
+        ) : !session.platformSignedIn ? (
+          <>
+            <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+              To create the studio account, first confirm you are the site owner with
+              your Qoder sign-in. This is used once, at setup, so only the owner can
+              claim the desk.
             </p>
-            {claimError && <p className="mt-3 text-sm text-destructive">{claimError}</p>}
-            <button type="submit" disabled={claiming} className={`${btnPrimary} mt-5 w-full`}>
-              {claiming ? "Claiming…" : "Claim studio access"}
-            </button>
-          </form>
+            <a
+              href={`/__qoder_auth/start?return_path=${encodeURIComponent("/admin")}`}
+              className={`${btnPrimary} mt-6 inline-flex items-center gap-2 self-start`}
+            >
+              <LogIn className="size-4" strokeWidth={1.5} /> Confirm owner sign-in
+            </a>
+          </>
+        ) : (
+          <SetupWizard onReady={() => void loadSession()} />
         )}
-      </main>
+      </AccessShell>
     );
   }
 
-  return <StudioDesk me={me} />;
+  if (mode === "reset") {
+    return (
+      <AccessShell
+        title="Recover the studio desk."
+        lead="Reset the password with a current authenticator code or one of your saved recovery codes. Every signed-in device is signed out afterwards."
+      >
+        <ResetPanel platformSignedIn={session.platformSignedIn} onDone={() => setMode("login")} />
+      </AccessShell>
+    );
+  }
+
+  return (
+    <AccessShell
+      title="Sign in to the desk."
+      lead="Orders, invoices, chats, the journal and the Safari Store are private to the studio."
+    >
+      <LoginPanel onSignedIn={() => void loadSession()} />
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+        <button
+          type="button"
+          onClick={() => setMode("reset")}
+          className="label-caps inline-flex items-center gap-2 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          <KeyRound className="size-3.5" strokeWidth={1.5} /> Forgot password or lost phone?
+        </button>
+        <Link to="/" className="label-caps text-muted-foreground hover:text-foreground">
+          Back to the site
+        </Link>
+      </div>
+    </AccessShell>
+  );
 }
 
-function StudioDesk({ me }: { me: Me }) {
+type StudioSession = {
+  configured: boolean;
+  signedIn: boolean;
+  platformSignedIn: boolean;
+  email: string;
+  recoveryCodesLeft: number;
+  createdAt: string;
+};
+
+function AccessShell({
+  title,
+  lead,
+  children,
+}: {
+  title: string;
+  lead: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-20`}>
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
+        <p className="label-caps text-muted-foreground">Studio desk</p>
+      </div>
+      <h1 className="font-display type-page mt-3 leading-tight">{title}</h1>
+      <p className="mt-4 text-base leading-relaxed text-muted-foreground">{lead}</p>
+      {children}
+    </main>
+  );
+}
+
+function SecretPanel({ secret, otpauthUri }: { secret: string; otpauthUri: string }) {
+  const [copied, setCopied] = useState(false);
+  const grouped = secret.replace(/(.{4})/g, "$1 ").trim();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="mt-5 border border-border bg-secondary/40 px-4 py-4">
+      <p className="label-caps text-muted-foreground">One-time key</p>
+      <p className="mt-2 break-all font-mono text-lg tracking-widest">{grouped}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="label-caps inline-flex items-center gap-1.5 border border-border px-3 py-2 hover:bg-secondary"
+        >
+          <Copy className="size-3.5" strokeWidth={1.5} /> {copied ? "Copied" : "Copy key"}
+        </button>
+        <a href={otpauthUri} className="label-caps text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          Open in authenticator
+        </a>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        In Google Authenticator, Authy, 1Password or a similar app choose “Set up
+        manually” / “Enter a setup key”, paste the key and keep the time-based
+        option selected.
+      </p>
+    </div>
+  );
+}
+
+function RecoveryCodeList({ codes }: { codes: string[] }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(codes.join("\n"));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="mt-5 border border-champagne/50 bg-champagne/10 px-4 py-4">
+      <p className="label-caps text-foreground">Save these recovery codes now</p>
+      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm">
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        Each code works once, in place of the authenticator code, if the phone is
+        lost. They are shown only this time — keep them somewhere safe offline.
+      </p>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className="label-caps mt-3 inline-flex items-center gap-1.5 border border-border px-3 py-2 hover:bg-secondary"
+      >
+        <Copy className="size-3.5" strokeWidth={1.5} /> {copied ? "Copied" : "Copy all codes"}
+      </button>
+    </div>
+  );
+}
+
+function SetupWizard({ onReady }: { onReady: () => void }) {
+  const [step, setStep] = useState<"intro" | "verify">("intro");
+  const [secret, setSecret] = useState("");
+  const [otpauth, setOtpauth] = useState("");
+  const [email, setEmail] = useState("hello@jamesmbise.photo");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const start = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await studioPost("/api/studio/setup/start", {});
+      setSecret(String(data.secret ?? ""));
+      setOtpauth(String(data.otpauthUri ?? ""));
+      setStep("verify");
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const complete = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if (password.length < 12) {
+      setError("Choose a password with at least 12 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("The two passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await studioPost("/api/studio/setup/complete", {
+        email,
+        password,
+        secret,
+        code,
+      });
+      setCodes(asArray<string>(data.recoveryCodes));
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (codes.length > 0) {
+    return (
+      <div className="mt-6">
+        <p className="text-sm leading-relaxed">
+          The studio desk is ready. Two-factor verification is on: every sign-in
+          needs the password and a code from your authenticator app.
+        </p>
+        <RecoveryCodeList codes={codes} />
+        <button type="button" onClick={onReady} className={`${btnPrimary} mt-6 w-full`}>
+          Continue to the desk
+        </button>
+      </div>
+    );
+  }
+
+  if (step === "intro") {
+    return (
+      <div className="mt-8">
+        <ol className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <li>1. Choose the studio email and a password of at least 12 characters.</li>
+          <li>2. Add the one-time key to your authenticator app.</li>
+          <li>3. Confirm with the first six-digit code and save your recovery codes.</li>
+        </ol>
+        {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+        <button type="button" onClick={() => void start()} disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
+          {busy ? "Preparing the key…" : "Begin setup"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={complete} className="mt-6">
+      <SecretPanel secret={secret} otpauthUri={otpauth} />
+      <label htmlFor="setup-email" className="label-caps mb-2 mt-6 block">Studio email</label>
+      <input
+        id="setup-email"
+        type="email"
+        required
+        autoComplete="username"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        className={fieldClass}
+      />
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        Used to sign in to the desk, along with the password and verification code.
+        Site alerts still go to the studio contact address.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="setup-password" className="label-caps mb-2 block">Password</label>
+          <input
+            id="setup-password"
+            type="password"
+            required
+            minLength={12}
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className={fieldClass}
+            placeholder="At least 12 characters"
+          />
+        </div>
+        <div>
+          <label htmlFor="setup-confirm" className="label-caps mb-2 block">Repeat password</label>
+          <input
+            id="setup-confirm"
+            type="password"
+            required
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </div>
+      <label htmlFor="setup-code" className="label-caps mb-2 mt-4 block">Six-digit code from the app</label>
+      <input
+        id="setup-code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        required
+        pattern="[0-9]{6}"
+        maxLength={6}
+        value={code}
+        onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+        className={`${fieldClass} max-w-[12rem] font-mono text-lg tracking-[0.3em]`}
+        placeholder="000000"
+      />
+      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
+        {busy ? "Verifying…" : "Finish setup"}
+      </button>
+    </form>
+  );
+}
+
+function LoginPanel({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await studioPost("/api/studio/login", { email, password, code });
+      onSignedIn();
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-8">
+      <label htmlFor="login-email" className="label-caps mb-2 block">Studio email</label>
+      <input
+        id="login-email"
+        type="email"
+        required
+        autoComplete="username"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        className={fieldClass}
+      />
+      <label htmlFor="login-password" className="label-caps mb-2 mt-4 block">Password</label>
+      <input
+        id="login-password"
+        type="password"
+        required
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        className={fieldClass}
+      />
+      <label htmlFor="login-code" className="label-caps mb-2 mt-4 block">
+        Verification code
+      </label>
+      <input
+        id="login-code"
+        required
+        autoComplete="one-time-code"
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+        className={`${fieldClass} font-mono`}
+        placeholder="6-digit app code or recovery code"
+      />
+      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
+        {busy ? "Checking…" : "Sign in with 2-step verification"}
+      </button>
+    </form>
+  );
+}
+
+function ResetPanel({ platformSignedIn, onDone }: { platformSignedIn: boolean; onDone: () => void }) {
+  const [email, setEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  if (!platformSignedIn) {
+    return (
+      <div className="mt-6">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          A password reset needs the site owner’s Qoder sign-in, so a stolen
+          recovery code alone cannot take over the desk.
+        </p>
+        <a
+          href={`/__qoder_auth/start?return_path=${encodeURIComponent("/admin")}`}
+          className={`${btnPrimary} mt-6 inline-flex items-center gap-2`}
+        >
+          <LogIn className="size-4" strokeWidth={1.5} /> Confirm owner sign-in
+        </a>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="mt-6">
+        <p className="text-sm leading-relaxed">
+          The password has been reset and every signed-in device was signed out.
+          Sign in with the new password and your authenticator (or a recovery code).
+        </p>
+        <button type="button" onClick={onDone} className={`${btnPrimary} mt-6 w-full`}>
+          Go to sign in
+        </button>
+      </div>
+    );
+  }
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if (newPassword.length < 12) {
+      setError("Choose a password with at least 12 characters.");
+      return;
+    }
+    if (newPassword !== confirm) {
+      setError("The two passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await studioPost("/api/studio/reset", { email, newPassword, code });
+      setDone(true);
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-6">
+      <label htmlFor="reset-email" className="label-caps mb-2 block">Studio email</label>
+      <input
+        id="reset-email"
+        type="email"
+        required
+        autoComplete="username"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        className={fieldClass}
+      />
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="reset-password" className="label-caps mb-2 block">New password</label>
+          <input
+            id="reset-password"
+            type="password"
+            required
+            minLength={12}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            className={fieldClass}
+            placeholder="At least 12 characters"
+          />
+        </div>
+        <div>
+          <label htmlFor="reset-confirm" className="label-caps mb-2 block">Repeat password</label>
+          <input
+            id="reset-confirm"
+            type="password"
+            required
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </div>
+      <label htmlFor="reset-code" className="label-caps mb-2 mt-4 block">
+        Authenticator code or recovery code
+      </label>
+      <input
+        id="reset-code"
+        required
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+        className={`${fieldClass} font-mono`}
+        placeholder="6-digit code or XXXXX-XXXXX"
+      />
+      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
+        {busy ? "Resetting…" : "Reset password"}
+      </button>
+    </form>
+  );
+}
+
+function StudioDesk({
+  me,
+  recoveryCodesLeft,
+  onSignOut,
+}: {
+  me: Me;
+  recoveryCodesLeft: number;
+  onSignOut: () => Promise<void>;
+}) {
   const [tab, setTab] = useState<TabKey>("overview");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -399,6 +871,7 @@ function StudioDesk({ me }: { me: Me }) {
     { key: "news" as const, label: "Offers & news", icon: Newspaper },
     { key: "store" as const, label: "Safari Store", icon: ShoppingBag },
     { key: "alerts" as const, label: "Alerts", icon: Bell },
+    { key: "account" as const, label: "Account", icon: ShieldCheck },
   ];
 
   return (
@@ -410,7 +883,7 @@ function StudioDesk({ me }: { me: Me }) {
             The studio, in order.
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Signed in as {me.name || "studio owner"} · alerts to {me.email}
+            Signed in as {me.name || "studio owner"} · {me.email} · 2-step verification on
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -424,6 +897,17 @@ function StudioDesk({ me }: { me: Me }) {
           <Link to="/" className="label-caps border border-border px-4 py-2.5 hover:bg-secondary">
             View site
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setSigningOut(true);
+              void onSignOut().finally(() => setSigningOut(false));
+            }}
+            disabled={signingOut}
+            className="label-caps inline-flex items-center gap-2 border border-border px-4 py-2.5 hover:bg-secondary disabled:opacity-50"
+          >
+            <LogOut className="size-3.5" strokeWidth={1.5} /> {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       </header>
 
@@ -473,6 +957,7 @@ function StudioDesk({ me }: { me: Me }) {
         {tab === "news" && <NewsPanel />}
         {tab === "store" && <StorePanel />}
         {tab === "alerts" && <AlertsPanel me={me} />}
+        {tab === "account" && <AccountPanel email={me.email} recoveryCodesLeft={recoveryCodesLeft} />}
       </div>
     </main>
   );
@@ -1982,6 +2467,232 @@ function NewsPanel() {
             ))}
           </ul>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function AccountPanel({
+  email,
+  recoveryCodesLeft,
+}: {
+  email: string;
+  recoveryCodesLeft: number;
+}) {
+  const [account, setAccount] = useState<{ email: string; createdAt: string; recoveryCodesLeft: number } | null>(null);
+  const [loadError, setLoadError] = useState("");
+
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNext, setPwNext] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwCode, setPwCode] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [pwDone, setPwDone] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const [rcCode, setRcCode] = useState("");
+  const [rcError, setRcError] = useState("");
+  const [rcCodes, setRcCodes] = useState<string[]>([]);
+  const [rcBusy, setRcBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await requestJson("/api/studio/account");
+      setAccount({
+        email: String(data.email ?? ""),
+        createdAt: String(data.createdAt ?? ""),
+        recoveryCodesLeft: Number(data.recoveryCodesLeft ?? 0),
+      });
+      setLoadError("");
+    } catch (err) {
+      setLoadError((err as ApiError).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const changePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPwError("");
+    setPwDone("");
+    if (pwNext.length < 12) {
+      setPwError("Choose a password with at least 12 characters.");
+      return;
+    }
+    if (pwNext !== pwConfirm) {
+      setPwError("The two new passwords do not match.");
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await studioPost("/api/studio/password", {
+        currentPassword: pwCurrent,
+        newPassword: pwNext,
+        code: pwCode,
+      });
+      setPwDone("Password changed. Other signed-in devices were signed out.");
+      setPwCurrent("");
+      setPwNext("");
+      setPwConfirm("");
+      setPwCode("");
+    } catch (err) {
+      setPwError((err as ApiError).message);
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const regenerateCodes = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setRcError("");
+    setRcCodes([]);
+    setRcBusy(true);
+    try {
+      const data = await studioPost("/api/studio/recovery-codes", { code: rcCode });
+      setRcCodes(asArray<string>(data.recoveryCodes));
+      setRcCode("");
+      await load();
+    } catch (err) {
+      setRcError((err as ApiError).message);
+    } finally {
+      setRcBusy(false);
+    }
+  };
+
+  const left = account?.recoveryCodesLeft ?? recoveryCodesLeft;
+
+  return (
+    <section className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+      <div>
+        <SectionTitle title="Studio account" hint="Used only for this desk" />
+        {loadError && <p className="mb-3 text-sm text-destructive">{loadError}</p>}
+        <dl className="border border-border text-sm">
+          <div className="flex justify-between gap-4 border-b border-border px-4 py-3">
+            <dt className="text-muted-foreground">Email</dt>
+            <dd className="text-right">{account?.email || email}</dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-border px-4 py-3">
+            <dt className="text-muted-foreground">Two-step verification</dt>
+            <dd className="inline-flex items-center gap-1.5 text-right">
+              <Check className="size-3.5" /> Authenticator app
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-border px-4 py-3">
+            <dt className="text-muted-foreground">Recovery codes left</dt>
+            <dd className="text-right tabular-nums">{left} of 8</dd>
+          </div>
+          <div className="flex justify-between gap-4 px-4 py-3">
+            <dt className="text-muted-foreground">Created</dt>
+            <dd className="text-right">{account?.createdAt ? fmtDate(account.createdAt) : "—"}</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+          The desk session lasts 12 hours. Signing out ends it on this device;
+          changing the password ends it everywhere else.
+        </p>
+
+        <SectionTitle title="Recovery codes" hint={`${left} remaining`} />
+        <p className="-mt-2 text-sm leading-relaxed text-muted-foreground">
+          Replace all codes with a fresh set. Old codes stop working immediately.
+          You will see the new codes once.
+        </p>
+        {rcCodes.length > 0 ? (
+          <>
+            <RecoveryCodeList codes={rcCodes} />
+            <button
+              type="button"
+              onClick={() => setRcCodes([])}
+              className="label-caps mt-4 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              I have saved them
+            </button>
+          </>
+        ) : (
+          <form onSubmit={regenerateCodes} className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="min-w-[12rem] flex-1">
+              <label htmlFor="rc-code" className="label-caps mb-2 block">Current app code</label>
+              <input
+                id="rc-code"
+                inputMode="numeric"
+                maxLength={6}
+                value={rcCode}
+                onChange={(event) => setRcCode(event.target.value.replace(/\D/g, ""))}
+                className={`${fieldClass} font-mono`}
+                placeholder="000000"
+              />
+            </div>
+            <button type="submit" disabled={rcBusy || rcCode.length !== 6} className={`${btnPrimary}`}>
+              {rcBusy ? "Generating…" : "New codes"}
+            </button>
+          </form>
+        )}
+        {rcError && <p className="mt-3 text-sm text-destructive">{rcError}</p>}
+      </div>
+
+      <div>
+        <SectionTitle title="Change password" hint="Needs the current password and an app code" />
+        <form onSubmit={changePassword} className="border border-border p-5">
+          <label htmlFor="pw-current" className="label-caps mb-2 block">Current password</label>
+          <input
+            id="pw-current"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={pwCurrent}
+            onChange={(event) => setPwCurrent(event.target.value)}
+            className={fieldClass}
+          />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="pw-next" className="label-caps mb-2 block">New password</label>
+              <input
+                id="pw-next"
+                type="password"
+                required
+                minLength={12}
+                autoComplete="new-password"
+                value={pwNext}
+                onChange={(event) => setPwNext(event.target.value)}
+                className={fieldClass}
+                placeholder="At least 12 characters"
+              />
+            </div>
+            <div>
+              <label htmlFor="pw-confirm" className="label-caps mb-2 block">Repeat new password</label>
+              <input
+                id="pw-confirm"
+                type="password"
+                required
+                autoComplete="new-password"
+                value={pwConfirm}
+                onChange={(event) => setPwConfirm(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
+          </div>
+          <label htmlFor="pw-code" className="label-caps mb-2 mt-4 block">Six-digit app code</label>
+          <input
+            id="pw-code"
+            inputMode="numeric"
+            maxLength={6}
+            required
+            value={pwCode}
+            onChange={(event) => setPwCode(event.target.value.replace(/\D/g, ""))}
+            className={`${fieldClass} max-w-[12rem] font-mono`}
+            placeholder="000000"
+          />
+          {pwError && <p className="mt-4 text-sm text-destructive">{pwError}</p>}
+          {pwDone && <p className="mt-4 text-sm">{pwDone}</p>}
+          <button type="submit" disabled={pwBusy} className={`${btnPrimary} mt-5 w-full`}>
+            {pwBusy ? "Saving…" : "Change password"}
+          </button>
+        </form>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+          Lost the phone? Use “Forgot password or lost phone?” on the sign-in
+          screen with an owner sign-in and one recovery code.
+        </p>
       </div>
     </section>
   );

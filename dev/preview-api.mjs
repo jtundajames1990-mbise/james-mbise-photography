@@ -76,7 +76,6 @@ class FakeDb {
 
 const now = new Date().toISOString();
 const db = new FakeDb();
-db.add("admins", [{ id: "owner", user_id: "owner-1", email: "hello@jamesmbise.photo" }]);
 db.add("posts", [
   {
     id: "11111111-1111-4111-8111-111111111111",

@@ -32,6 +32,14 @@ const MESSAGES: Record<string, string> = {
   shipping_unavailable: "We cannot ship to that destination yet. Write to the studio and we will arrange it.",
   discount_invalid: "That discount code is not valid for this order.",
   store_unavailable: "The store service is temporarily unavailable. Please try again.",
+  login_required: "Your studio session has ended. Sign in again to continue.",
+  invalid_credentials: "That email and password do not match the studio account.",
+  invalid_code: "That verification code was not accepted. Use the current code from your authenticator app or one recovery code.",
+  studio_configured: "The studio account has already been set up. Sign in instead.",
+  rate_limited: "Too many attempts. Wait a few minutes and try again.",
+  limiter_busy: "The studio service is busy. Please try again in a moment.",
+  limiter_unavailable: "Sign-in checks are temporarily unavailable. Please try again shortly.",
+  session_unavailable: "The studio service could not start a session. Please try again.",
 };
 
 export async function requestJson(
@@ -85,6 +93,19 @@ export function postJson(path: string, payload: unknown) {
   return requestJson(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+// Studio desk writes carry a custom header so the Function can reject
+// cross-site form posts; the session itself rides in an HttpOnly cookie.
+export function studioPost(path: string, payload: unknown) {
+  return requestJson(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-studio-request": "1",
+    },
     body: JSON.stringify(payload),
   });
 }

@@ -1,7 +1,9 @@
 // Business API for the James Mbise studio. Dependency injection is only for local tests.
 // Public routes: checkout, contact capture, live chat. Owner routes require the
-// signed-in site user plus the claimed studio-owner record.
+// studio account session (password + two-factor); the platform identity is only
+// used to gate first-time studio setup and password reset.
 import { storeApplication } from './store.mjs';
+import { studioApplication } from './studio-auth.mjs';
 
 export function application({ db, requireUser, BackendError }) {
   const uuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -74,16 +76,11 @@ export function application({ db, requireUser, BackendError }) {
     try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); } catch { fail('invalid_input', 400); }
   }
 
-  async function adminRow() {
-    const found = rows(await db.from('admins').select('id,user_id,email').eq('id', 'owner').limit(1));
-    return found?.[0] ?? null;
-  }
+  const studio = studioApplication({ db, requireUser, fail, rows, now, input });
+
   async function requireAdmin(ctx) {
-    const user = requireUser(ctx);
-    const admin = await adminRow();
-    if (!admin) fail('admin_not_setup', 403);
-    if (admin.user_id !== user.id) fail('forbidden', 403);
-    return { user, admin };
+    const { account } = await studio.requireAccount(ctx);
+    return { user: { id: account.id, email: account.email }, admin: account };
   }
   const ownerEmail = (admin) => admin?.email || OWNER_EMAIL;
 
@@ -495,36 +492,9 @@ export function application({ db, requireUser, BackendError }) {
       });
     }
 
-    // ---- owner: identity ---------------------------------------------------
-    if (path === '/api/admin/me' && request.method === 'GET') {
-      const user = requireUser(ctx);
-      const admin = await adminRow();
-      return Response.json({
-        name: user.name || '',
-        picture: user.picture || '',
-        isAdmin: !!admin && admin.user_id === user.id,
-        claimed: !!admin,
-        email: admin && admin.user_id === user.id ? admin.email : '',
-        whatsapp: OWNER_WHATSAPP,
-      });
-    }
-    if (path === '/api/admin/claim' && request.method === 'POST') {
-      const user = requireUser(ctx);
-      const body = await input(request);
-      const email = emailOf(body?.email) || OWNER_EMAIL;
-      const existing = await adminRow();
-      if (existing) {
-        if (existing.user_id !== user.id) fail('already_claimed', 409);
-        return Response.json({ isAdmin: true, email: existing.email });
-      }
-      const inserted = rows(await db.from('admins').insertIfAbsent({
-        id: 'owner', user_id: user.id, email, created_at: now(),
-      }, { onConflict: 'id' }).select('user_id,email'));
-      if (inserted?.length) return Response.json({ isAdmin: true, email }, { status: 201 });
-      const winner = await adminRow();
-      if (winner && winner.user_id === user.id) return Response.json({ isAdmin: true, email: winner.email });
-      fail('already_claimed', 409);
-    }
+    // ---- studio account ----------------------------------------------------
+    const studioResponse = await studio(ctx, path);
+    if (studioResponse) return studioResponse;
 
     // ---- owner: overview and orders ---------------------------------------
     if (path === '/api/admin/overview' && request.method === 'GET') {
