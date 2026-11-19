@@ -4,6 +4,7 @@
 // used to gate first-time studio setup and password reset.
 import { storeApplication } from './store.mjs';
 import { studioApplication } from './studio-auth.mjs';
+import { securityApplication } from './security.mjs';
 
 export function application({ db, requireUser, BackendError }) {
   const uuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -94,6 +95,7 @@ export function application({ db, requireUser, BackendError }) {
     return { user: { id: account.id, email: account.email }, admin: account };
   }
   const ownerEmail = (admin) => admin?.email || OWNER_EMAIL;
+  const security = securityApplication({ db, requireAdmin, fail, now, input });
 
   async function upsertContact({ email, name, phone, source, optIn }) {
     const inserted = rows(await db.from('contacts')
@@ -248,6 +250,10 @@ export function application({ db, requireUser, BackendError }) {
     const path = match[1] || '/';
 
     if (path === '/api/health' && request.method === 'GET') return Response.json({ ok: true });
+
+    // ---- request protection: rate limits, blocks, suspicious-activity log --
+    const blocked = await security.inspect(ctx, path);
+    if (blocked) return blocked;
 
     // ---- public: checkout -------------------------------------------------
     if (path === '/api/orders' && request.method === 'POST') {
@@ -506,6 +512,10 @@ export function application({ db, requireUser, BackendError }) {
     // ---- studio account ----------------------------------------------------
     const studioResponse = await studio(ctx, path);
     if (studioResponse) return studioResponse;
+
+    // ---- security settings, dashboard and blocks --------------------------
+    const securityResponse = await security.routes(ctx, path);
+    if (securityResponse) return securityResponse;
 
     // ---- owner: overview and orders ---------------------------------------
     if (path === '/api/admin/overview' && request.method === 'GET') {

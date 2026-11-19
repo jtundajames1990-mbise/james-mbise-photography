@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Fingerprint,
   Inbox,
   KeyRound,
   LogIn,
@@ -27,6 +28,7 @@ import { ApiError, postJson, requestJson, studioPost } from "@/lib/api";
 import { money } from "@/data/works";
 import { btnPrimary, fieldClass, shell } from "@/lib/styles";
 import { StorePanel } from "@/components/admin/StorePanel";
+import { SecurityPanel } from "@/components/admin/SecurityPanel";
 
 type Me = {
   name: string;
@@ -200,7 +202,7 @@ type Overview = {
   alerts: AlertRow[];
 };
 
-type TabKey = "overview" | "orders" | "invoices" | "messages" | "contacts" | "journal" | "safaris" | "news" | "store" | "alerts" | "account";
+type TabKey = "overview" | "orders" | "invoices" | "messages" | "contacts" | "journal" | "safaris" | "news" | "store" | "security" | "alerts" | "account";
 
 const IMAGE_CHOICES = [
   "/photos/james-still-water.jpg",
@@ -897,6 +899,7 @@ function StudioDesk({
     { key: "safaris" as const, label: "Safaris", icon: Map },
     { key: "news" as const, label: "Offers & news", icon: Newspaper },
     { key: "store" as const, label: "Safari Store", icon: ShoppingBag },
+    { key: "security" as const, label: "Security", icon: Fingerprint },
     { key: "alerts" as const, label: "Alerts", icon: Bell },
     { key: "account" as const, label: "Account", icon: ShieldCheck },
   ];
@@ -983,6 +986,7 @@ function StudioDesk({
         {tab === "safaris" && <SafarisPanel />}
         {tab === "news" && <NewsPanel />}
         {tab === "store" && <StorePanel />}
+        {tab === "security" && <SecurityPanel />}
         {tab === "alerts" && <AlertsPanel me={me} />}
         {tab === "account" && <AccountPanel email={me.email} recoveryCodesLeft={recoveryCodesLeft} />}
       </div>

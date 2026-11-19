@@ -41,6 +41,9 @@ const MESSAGES: Record<string, string> = {
   limiter_unavailable: "Sign-in checks are temporarily unavailable. Please try again shortly.",
   session_unavailable: "The studio service could not start a session. Please try again.",
   desk_not_ready: "The studio account database has not been set up yet.",
+  access_blocked: "This network has been temporarily blocked after unusual activity. Write to the studio if you need access.",
+  security_unavailable: "Security settings could not be saved because the security database has not been set up yet.",
+  invalid_block_target: "Block private or local network addresses (for example 10.x or 192.168.x) so ordinary visitors are never cut off.",
 };
 
 export async function requestJson(

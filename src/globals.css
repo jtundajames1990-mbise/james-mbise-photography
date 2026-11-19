@@ -304,3 +304,13 @@ body {
   line-height: 0.94;
   letter-spacing: -0.02em;
 }
+
+/* ————— Image protection (deterrent layer) ————— */
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+[data-protected] {
+  -webkit-user-drag: none;
+}

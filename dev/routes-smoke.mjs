@@ -96,7 +96,7 @@ let sessionCookie = "";
 async function call(method, path, body, headers = {}) {
   const merged = { ...headers };
   if (body) merged["Content-Type"] = "application/json";
-  if (path.startsWith("/api/studio") && method !== "GET") merged["x-studio-request"] = "1";
+  if ((path.startsWith("/api/studio") || path.startsWith("/api/admin")) && method !== "GET") merged["x-studio-request"] = "1";
   if (sessionCookie) merged.Cookie = sessionCookie;
   const request = new Request(`https://localhost/functions/v1/app${path}`, {
     method,
@@ -110,7 +110,7 @@ async function call(method, path, body, headers = {}) {
   const cookie = response.headers.get("set-cookie");
   if (cookie) sessionCookie = cookie.split(";")[0];
   const data = await response.json();
-  return { status: response.status, data };
+  return { status: response.status, data, headers: response.headers };
 }
 
 // RFC 6238 SHA-1, 6 digits, 30-second steps — computed independently of the
@@ -576,6 +576,149 @@ for (let index = 0; index < 9; index += 1) {
   guessBurst.push(await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "guess", code: "123456" }));
 }
 expect("sign-in attempts are rate limited", guessBurst.some((result) => result.status === 429), guessBurst.map((result) => result.status).join(","));
+
+// ---- security system -------------------------------------------------------
+const publicSecurity = await call("GET", "/api/site/security");
+expect(
+  "public security settings describe the baked watermark",
+  publicSecurity.status === 200 && publicSecurity.data.watermark?.baked === true && publicSecurity.data.photos?.count === 17,
+  JSON.stringify(publicSecurity.data),
+);
+
+const bulkIp = "198.51.100.23";
+let throttled = null;
+for (let index = 0; index < 910; index += 1) {
+  const probe = await call("GET", "/api/site/security", undefined, { "x-forwarded-for": bulkIp });
+  if (probe.status === 429) { throttled = probe; break; }
+}
+expect(
+  "bulk automated reads are throttled",
+  throttled?.data?.error === "rate_limited" && Number(throttled.headers.get("retry-after")) > 0,
+  JSON.stringify(throttled?.data),
+);
+
+const automation = await call("GET", "/api/posts", undefined, {
+  "x-forwarded-for": "198.51.100.77",
+  "user-agent": "python-requests/2.31",
+});
+expect("automation client still served normally", automation.status === 200);
+
+const dashboard = await call("GET", "/api/admin/security");
+expect(
+  "security dashboard requires the studio session and reports readiness",
+  dashboard.status === 200 && dashboard.data.ready === true && dashboard.data.photos?.count === 17,
+  JSON.stringify(dashboard.data).slice(0, 300),
+);
+expect(
+  "rate-limit event recorded",
+  dashboard.data.summary?.rateLimited24h >= 1 && dashboard.data.events.some((row) => row.kind === "rate_limited"),
+);
+expect(
+  "automation-style client logged",
+  dashboard.data.events.some((row) => row.kind === "bot_like"),
+  JSON.stringify(dashboard.data.events.map((row) => row.kind)),
+);
+expect(
+  "event rows hold hashes, not addresses",
+  dashboard.data.events.every((row) => !row.ip || /^[0-9a-f]{12}…$/.test(row.ip)),
+);
+
+const blockIp = "203.0.113.9";
+const createdBlock = await call("POST", "/api/admin/security/blocks", { ip: blockIp, hours: 2, note: "smoke test" });
+expect("network block created", createdBlock.status === 200 && !!createdBlock.data.block?.id, JSON.stringify(createdBlock.data));
+
+const blockedRead = await call("GET", "/api/site/security", undefined, { "x-forwarded-for": blockIp });
+expect("blocked network is refused", blockedRead.status === 403 && blockedRead.data.error === "access_blocked");
+
+const adminBypass = await call("GET", "/api/admin/security", undefined, { "x-forwarded-for": blockIp });
+expect("studio session bypasses its own network block", adminBypass.status === 200);
+
+const privateBlock = await call("POST", "/api/admin/security/blocks", { ip: "192.168.1.10" });
+expect("private addresses cannot be blocked", privateBlock.status === 400 && privateBlock.data.error === "invalid_block_target");
+
+const removedBlock = await call("POST", "/api/admin/security/blocks/remove", { id: createdBlock.data.block.id });
+const afterRemoval = await call("GET", "/api/site/security", undefined, { "x-forwarded-for": blockIp });
+expect(
+  "block can be lifted",
+  removedBlock.status === 200 && afterRemoval.status === 200 && db.table("security_blocks").length === 0,
+  `${removedBlock.status}/${afterRemoval.status} rows=${db.table("security_blocks").length}`,
+);
+
+const savedSettings = await call("POST", "/api/admin/security/settings", {
+  overlay_enabled: true,
+  overlay_opacity: 24,
+  log_retention_days: 30,
+});
+expect("security settings saved", savedSettings.status === 200 && savedSettings.data.settings?.overlay_enabled === true);
+const preferences = await call("GET", "/api/site/security");
+expect(
+  "runtime watermark overlay follows the saved settings",
+  preferences.data.watermark?.overlay === true && preferences.data.watermark?.overlayOpacity === 24,
+  JSON.stringify(preferences.data.watermark),
+);
+
+db.add("security_events", [{
+  id: crypto.randomUUID(),
+  kind: "rate_limited",
+  route: "/api/old-route",
+  method: "GET",
+  ip_hash: null,
+  user_agent: "",
+  detail: "",
+  severity: "warning",
+  created_at: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
+}]);
+const prunedDashboard = await call("GET", "/api/admin/security");
+expect(
+  "log retention prunes old events",
+  prunedDashboard.data.summary?.pruned >= 1 && !db.table("security_events").some((row) => row.route === "/api/old-route"),
+  JSON.stringify(prunedDashboard.data.summary),
+);
+
+// The site must keep selling and answering if the security migration has not
+// been applied: every protection degrades to "allow", never to a 500.
+class FailingSecurityQuery {
+  select() { return this; }
+  eq() { return this; }
+  limit() { return this; }
+  order() { return this; }
+  insert() { return this; }
+  insertIfAbsent() { return this; }
+  update() { return this; }
+  delete() { return this; }
+  then(resolve) {
+    return Promise.resolve({ data: null, error: { code: "PGRST205", status: 404 } }).then(resolve);
+  }
+}
+class MissingSecurityDb extends FakeDb {
+  from(name) {
+    if (name.startsWith("security_")) return new FailingSecurityQuery();
+    return super.from(name);
+  }
+}
+const degradedHandle = application({ db: new MissingSecurityDb(), requireUser, BackendError });
+async function degradedCall(method, path, body) {
+  const request = new Request(`https://localhost/functions/v1/app${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.50" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const response = await degradedHandle({ request });
+  return { status: response.status, data: await response.json() };
+}
+const degradedContact = await degradedCall("POST", "/api/contact", {
+  name: "Missing Schema",
+  email: "visitor@example.com",
+  topic: "Print enquiry",
+  message: "Does the site still work before the migration?",
+});
+expect("site still serves without the security migration", degradedContact.status === 201, JSON.stringify(degradedContact.data));
+const degradedSettings = await degradedCall("GET", "/api/site/security");
+expect(
+  "safe defaults served without the security migration",
+  degradedSettings.status === 200 && degradedSettings.data.watermark?.baked === true,
+  JSON.stringify(degradedSettings.data),
+);
 
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);

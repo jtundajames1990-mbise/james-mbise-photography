@@ -29,6 +29,7 @@ class Query {
   insert(payload) { this.mode = "insert"; this.payload = payload; return this; }
   insertIfAbsent(payload, opts = {}) { this.mode = "insertIfAbsent"; this.payload = payload; this.conflict = opts.onConflict || ""; return this; }
   update(patch) { this.mode = "update"; this.payload = patch; return this; }
+  delete() { this.mode = "delete"; return this; }
   async run() {
     const table = this.db.table(this.table);
     if (this.mode === "insert" || this.mode === "insertIfAbsent") {
@@ -45,6 +46,10 @@ class Query {
     let matched = table.filter((row) => this.filters.every(([col, val]) => row[col] === val));
     if (this.mode === "update") {
       matched.forEach((row) => Object.assign(row, this.payload));
+      return { data: this.db.project(matched, this.projection), error: null };
+    }
+    if (this.mode === "delete") {
+      this.db.tables[this.table] = table.filter((row) => !this.filters.every(([col, val]) => row[col] === val));
       return { data: this.db.project(matched, this.projection), error: null };
     }
     if (this.orderBy) {

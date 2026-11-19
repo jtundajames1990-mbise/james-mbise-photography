@@ -75,7 +75,13 @@ export function SiteFooter() {
         <div
           className={`${shell} flex flex-col justify-between gap-2 pb-24 pt-5 text-xs text-mist sm:flex-row sm:pb-5 lg:pr-24`}
         >
-          <p>© {new Date().getFullYear()} James Mbise. All photographs are original works.</p>
+          <p>
+            © {new Date().getFullYear()} James Mbise. All photographs are original works —
+            no reproduction, redistribution or AI training.{" "}
+            <Link to="/licensing" className="underline underline-offset-4 hover:text-champagne">
+              Image licensing
+            </Link>
+          </p>
           <p>Demo checkout — no card is charged.</p>
         </div>
       </div>

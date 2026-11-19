@@ -84,7 +84,11 @@ export function Product({ slug }: { slug: string }) {
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             {work.title}, {work.year} — {work.location}. Archival pigment print.
-            Frame not included.
+            Frame not included. © James Mbise — this preview may not be reproduced,
+            redistributed or used for AI training.{" "}
+            <Link to="/licensing" className="underline underline-offset-4 hover:text-foreground">
+              Licensing
+            </Link>
           </p>
         </div>
 

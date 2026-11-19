@@ -15,6 +15,12 @@ export function Shop() {
           25 plus 2 artist proofs, signed and numbered, and delivered with a
           certificate of authenticity.
         </p>
+        <p className="label-caps mt-5 text-muted-foreground">
+          © James Mbise — previews watermarked;{" "}
+          <Link to="/licensing" className="underline underline-offset-4 hover:text-foreground">
+            licensing
+          </Link>
+        </p>
       </header>
 
       <dl className="mt-10 grid gap-6 border-y border-border py-6 sm:grid-cols-3">

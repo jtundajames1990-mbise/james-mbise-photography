@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { works, type Category } from "@/data/works";
+import { Link } from "@/lib/router";
+import { useSecurityPreferences } from "@/lib/security-settings";
 import { WorkCard } from "@/components/site/WorkCard";
 import { shell } from "@/lib/styles";
 import {
@@ -19,6 +21,7 @@ const categories: Array<"All" | Category> = [
 export function Work() {
   const [filter, setFilter] = useState<"All" | Category>("All");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const security = useSecurityPreferences();
 
   const filtered = useMemo(
     () => (filter === "All" ? works : works.filter((work) => work.category === filter)),
@@ -39,6 +42,12 @@ export function Work() {
         </p>
         <p className="label-caps mt-6 text-muted-foreground">
           {works.length} photographs — northern Tanzania, printed by hand
+        </p>
+        <p className="label-caps mt-2 text-muted-foreground">
+          © James Mbise — reproduction and AI training prohibited;{" "}
+          <Link to="/licensing" className="underline underline-offset-4 hover:text-foreground">
+            licensing
+          </Link>
         </p>
       </header>
 
@@ -79,12 +88,27 @@ export function Work() {
         <DialogContent className="max-w-[min(92vw,1100px)] gap-0 border-border bg-background p-0 sm:max-w-[min(92vw,1100px)]">
           {openWork && (
             <>
-              <div className="flex max-h-[76vh] items-center justify-center bg-deep/95 p-2 sm:p-4">
+              <div data-protected className="relative flex max-h-[76vh] items-center justify-center bg-deep/95 p-2 sm:p-4">
                 <img
                   src={openWork.image}
                   alt={`${openWork.title} — ${openWork.location}, ${openWork.year}`}
+                  draggable={false}
                   className="max-h-[72vh] w-auto max-w-full object-contain"
                 />
+                {security.overlay && (
+                  <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
+                    <span
+                      className="type-card select-none text-center tracking-[0.22em] text-ivory"
+                      style={{
+                        opacity: security.overlayOpacity / 100,
+                        transform: "rotate(-18deg)",
+                        textShadow: "0 1px 2px rgba(0,0,0,0.45)",
+                      }}
+                    >
+                      {security.overlayText}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-border px-5 py-4">
                 <div>
@@ -94,6 +118,12 @@ export function Work() {
                   <DialogDescription className="label-caps mt-1 text-muted-foreground">
                     {openWork.location} — {openWork.year}
                   </DialogDescription>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    © James Mbise — watermarked preview.{" "}
+                    <Link to="/licensing" className="underline underline-offset-4 hover:text-foreground">
+                      Licensing
+                    </Link>
+                  </p>
                 </div>
                 <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
                   {openWork.blurb}

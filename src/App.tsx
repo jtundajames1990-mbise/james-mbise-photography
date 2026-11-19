@@ -30,6 +30,8 @@ import { StoreCheckoutPage } from "@/pages/store/StoreCheckout";
 import { StoreOrderConfirmationPage } from "@/pages/store/StoreOrderConfirmation";
 import { StoreShippingReturns } from "@/pages/store/StoreShippingReturns";
 import { ChatWidget } from "@/components/site/ChatWidget";
+import { Licensing } from "@/pages/Licensing";
+import { useImageGuard } from "@/lib/image-guard";
 import { getWork } from "@/data/works";
 import { btnPrimary, shell } from "@/lib/styles";
 
@@ -95,6 +97,9 @@ function Routes() {
   } else if (clean === "/contact") {
     page = <Contact />;
     title = "Contact — James Mbise";
+  } else if (clean === "/licensing") {
+    page = <Licensing />;
+    title = "Image licensing — James Mbise";
   } else if (clean === "/checkout") {
     page = <Checkout />;
     title = "Checkout — James Mbise";
@@ -139,10 +144,32 @@ function Routes() {
     if (title) document.title = title;
   }, [title]);
 
+  // Private or transactional routes should never be indexed.
+  useEffect(() => {
+    const noindex =
+      clean === "/admin" ||
+      clean.startsWith("/invoice/") ||
+      clean === "/checkout" ||
+      clean === "/order/confirmation" ||
+      clean === "/safari-store/cart" ||
+      clean === "/safari-store/checkout" ||
+      clean === "/safari-store/order-confirmation";
+    let tag = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!tag) {
+      tag = document.createElement("meta");
+      tag.name = "robots";
+      document.head.appendChild(tag);
+    }
+    tag.content = noindex
+      ? "noindex, nofollow, noarchive, noimageindex"
+      : "index, follow, max-image-preview:large, noai, noimageai";
+  }, [clean]);
+
   return page;
 }
 
 export default function App() {
+  useImageGuard();
   return (
     <RouterProvider>
       <CartProvider>
