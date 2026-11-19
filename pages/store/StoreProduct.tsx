@@ -152,7 +152,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/safari-store/collections"
-              className="label-caps inline-flex h-12 items-center border border-foreground bg-foreground px-6 text-background hover:bg-foreground/85"
+              className="label-caps inline-flex h-12 items-center border border-forest bg-forest px-6 text-ivory hover:border-forest-hover hover:bg-forest-hover"
             >
               Back to collections
             </Link>
@@ -265,8 +265,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
                       aria-pressed={chosen}
                       className={`label-caps min-w-14 border px-3.5 py-2 transition-colors ${
                         chosen
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border hover:border-foreground"
+                          ? "border-forest bg-forest text-ivory"
+                          : "border-line hover:border-ivory"
                       } disabled:pointer-events-none disabled:opacity-35 disabled:line-through`}
                     >
                       {option.label}
@@ -294,7 +294,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
             <span className="inline-flex items-center gap-2">
               <span
                 className={`inline-block size-2 rounded-full ${
-                  label.tone === "sold" ? "bg-destructive" : label.tone === "low" ? "bg-store-gold" : "bg-emerald-700"
+                  label.tone === "sold" ? "bg-destructive" : label.tone === "low" ? "bg-store-gold" : "bg-forest"
                 }`}
               />
               {label.text}
@@ -309,7 +309,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
                 aria-label="Decrease quantity"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}
                 disabled={soldOut || qty <= 1}
-                className="grid h-full w-11 place-items-center hover:bg-foreground/5 disabled:opacity-30"
+                className="grid h-full w-11 place-items-center hover:bg-ivory/5 disabled:opacity-30"
               >
                 <Minus className="size-4" />
               </button>
@@ -330,7 +330,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
                 aria-label="Increase quantity"
                 onClick={() => setQty((value) => Math.min(maxQty, value + 1))}
                 disabled={soldOut || qty >= maxQty}
-                className="grid h-full w-11 place-items-center hover:bg-foreground/5 disabled:opacity-30"
+                className="grid h-full w-11 place-items-center hover:bg-ivory/5 disabled:opacity-30"
               >
                 <Plus className="size-4" />
               </button>
@@ -339,7 +339,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
               type="button"
               onClick={() => addToBag(false)}
               disabled={soldOut}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 border border-foreground bg-foreground px-6 label-caps text-background transition-colors hover:bg-foreground/85 disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 border border-forest bg-forest px-6 label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
             >
               <ShoppingBag className="size-4" strokeWidth={1.5} />
               {soldOut ? "Sold out" : "Add to cart"}
@@ -348,7 +348,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
               type="button"
               onClick={() => addToBag(true)}
               disabled={soldOut}
-              className="inline-flex h-12 items-center justify-center border border-store-gold bg-store-gold px-6 label-caps text-store-charcoal transition-colors hover:bg-store-sand disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-12 items-center justify-center border border-line px-6 label-caps text-ivory transition-colors hover:border-champagne hover:text-champagne disabled:pointer-events-none disabled:opacity-40"
             >
               Buy now
             </button>

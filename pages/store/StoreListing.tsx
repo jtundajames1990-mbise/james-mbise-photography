@@ -133,8 +133,8 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
             to={mode === "category" ? base : "/safari-store/search"}
             className={`label-caps border px-3 py-1.5 ${
               !category
-                ? "border-foreground bg-foreground text-background"
-                : "border-border hover:border-foreground"
+                ? "border-forest bg-forest text-ivory"
+                : "border-border hover:border-ivory"
             }`}
           >
             All
@@ -150,8 +150,8 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
               }
               className={`label-caps border px-3 py-1.5 ${
                 category === entry.key
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:border-foreground"
+                  ? "border-forest bg-forest text-ivory"
+                  : "border-border hover:border-ivory"
               }`}
             >
               {entry.name}
@@ -229,7 +229,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
               <select
                 value={sort}
                 onChange={(event) => update({ sort: event.target.value === "featured" ? null : event.target.value })}
-                className="mt-1 h-9 border border-border bg-transparent px-2 text-sm focus:border-foreground focus:outline-none"
+                className="mt-1 h-9 border border-line bg-deep px-2 text-sm text-ivory focus:border-champagne focus:outline-none"
               >
                 {SORTS.map((entry) => (
                   <option key={entry.key} value={entry.key}>{entry.label}</option>
@@ -320,8 +320,8 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
                       }}
                       className={`label-caps size-10 border ${
                         number === result.page
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border hover:border-foreground"
+                          ? "border-forest bg-forest text-ivory"
+                          : "border-border hover:border-ivory"
                       }`}
                     >
                       {number}

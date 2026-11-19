@@ -44,7 +44,7 @@ export function StoreCartPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/safari-store/collections"
-              className="label-caps inline-flex h-12 items-center border border-foreground bg-foreground px-6 text-background hover:bg-foreground/85"
+              className="label-caps inline-flex h-12 items-center border border-forest bg-forest px-6 text-ivory hover:border-forest-hover hover:bg-forest-hover"
             >
               Shop collections
             </Link>
@@ -181,7 +181,7 @@ export function StoreCartPage() {
               </p>
               <Link
                 to="/safari-store/checkout"
-                className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 border border-foreground bg-foreground label-caps text-background transition-colors hover:bg-foreground/85"
+                className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 border border-forest bg-forest label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover"
               >
                 Continue to checkout <ArrowRight className="size-4" />
               </Link>

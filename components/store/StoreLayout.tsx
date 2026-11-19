@@ -8,31 +8,26 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     <>
       <StoreNav />
       {children}
-      <section className="mt-20 border-t border-border bg-secondary/50">
-        <div className={`${shell} grid gap-8 py-10 sm:grid-cols-3 sm:gap-10`}>
-          <div>
-            <p className="store-display text-lg">Safari Store</p>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Field clothing, safari gear and merchandise printed with James
-              Mbise&rsquo;s original Tanzanian wildlife photography.
-            </p>
-          </div>
-          <div>
-            <p className="label-caps text-muted-foreground">Shop</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><Link to="/safari-store/collections" className="hover:underline">All collections</Link></li>
-              <li><Link to="/shop" className="hover:underline">Wildlife prints</Link></li>
-              <li><Link to="/safari-store/shipping-returns" className="hover:underline">Shipping &amp; returns</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="label-caps text-muted-foreground">Studio</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><Link to="/contact" className="hover:underline">Ask about the store</Link></li>
-              <li><a href="mailto:hello@jamesmbise.photo" className="hover:underline">hello@jamesmbise.photo</a></li>
-              <li><Link to="/rentals" className="hover:underline">Camera rentals</Link></li>
-            </ul>
-          </div>
+      <section className="mt-20 border-t border-line">
+        <div className={`${shell} flex flex-wrap items-center gap-x-7 gap-y-2 py-5 label-caps text-mist`}>
+          <Link to="/safari-store/collections" className="transition-colors hover:text-champagne">
+            All collections
+          </Link>
+          <Link to="/shop" className="transition-colors hover:text-champagne">
+            Wildlife prints
+          </Link>
+          <Link to="/safari-store/shipping-returns" className="transition-colors hover:text-champagne">
+            Shipping &amp; returns
+          </Link>
+          <Link to="/contact" className="transition-colors hover:text-champagne">
+            Ask about the store
+          </Link>
+          <a
+            href="mailto:hello@jamesmbise.photo"
+            className="ml-auto hidden transition-colors hover:text-champagne sm:inline"
+          >
+            hello@jamesmbise.photo
+          </a>
         </div>
       </section>
     </>

@@ -52,26 +52,26 @@ export function StoreHome() {
         <div className="absolute inset-0 bg-gradient-to-r from-store-charcoal/80 via-store-charcoal/45 to-transparent" />
         <div className={`${shell} relative flex min-h-[68vh] flex-col justify-end pb-14 pt-28 lg:min-h-[74vh] lg:pb-20`}>
           <p className="label-caps text-store-sand">James Mbise · Safari Store</p>
-          <h1 className="store-display store-hero-type mt-4 max-w-3xl text-store-paper">
+          <h1 className="store-display store-hero-type mt-4 max-w-3xl text-ivory">
             Take the Wild
             <br />
             With You.
           </h1>
-          <p className="mt-6 max-w-md text-base leading-relaxed text-store-paper/85 sm:text-lg">
+          <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/85 sm:text-lg">
             Discover safari essentials, adventure clothing, and exclusive
             merchandise featuring original wildlife photography by James Mbise.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
               to="/safari-store/collections"
-              className={`${heroBtn} border-store-gold bg-store-gold text-store-charcoal hover:bg-store-sand hover:border-store-sand`}
+              className={`${heroBtn} border-forest bg-forest text-ivory hover:border-forest-hover hover:bg-forest-hover`}
             >
               Shop Collection
               <ArrowRight className="size-4" strokeWidth={1.75} />
             </Link>
             <Link
               to="/shop"
-              className={`${heroBtn} border-store-paper/45 text-store-paper hover:border-store-paper hover:bg-store-paper/10`}
+              className={`${heroBtn} border-ivory/45 text-ivory hover:border-ivory hover:bg-ivory/10`}
             >
               Explore Wildlife Prints
             </Link>
@@ -110,8 +110,8 @@ export function StoreHome() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-store-charcoal/85 via-store-charcoal/15 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5">
-                <p className="store-display text-xl text-store-paper">{category.name}</p>
-                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-store-paper/75">
+                <p className="store-display text-xl text-ivory">{category.name}</p>
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-ivory/75">
                   {category.blurb}
                 </p>
               </div>
@@ -173,14 +173,14 @@ export function StoreHome() {
         </div>
       </section>
 
-      <section className="bg-store-forest text-store-paper">
+      <section className="bg-deep text-ivory">
         <div className={`${shell} grid gap-10 py-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-20`}>
           <div className="order-2 lg:order-1">
             <p className="label-caps text-store-gold">The photographer&rsquo;s collection</p>
             <h2 className="store-display type-page mt-3 max-w-lg">
               Wild Africa, Captured by James Mbise.
             </h2>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-store-paper/80">
+            <p className="mt-5 max-w-md text-base leading-relaxed text-ivory/80">
               Every shirt, mug and bottle in this collection carries one of James&rsquo;s
               own photographs — made in the Serengeti, Ngorongoro and the Tanzanian
               bush, never stock imagery.
@@ -188,19 +188,19 @@ export function StoreHome() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/safari-store/category/tshirts"
-                className={`${heroBtn} border-store-gold bg-store-gold text-store-charcoal hover:border-store-sand hover:bg-store-sand`}
+                className={`${heroBtn} border-forest bg-forest text-ivory hover:border-forest-hover hover:bg-forest-hover`}
               >
                 Shop photography T-shirts
               </Link>
               <Link
                 to="/safari-store/category/mugs"
-                className={`${heroBtn} border-store-paper/45 text-store-paper hover:border-store-paper hover:bg-store-paper/10`}
+                className={`${heroBtn} border-ivory/45 text-ivory hover:border-ivory hover:bg-ivory/10`}
               >
                 Wildlife mugs
               </Link>
             </div>
             {photographyGoods.length > 0 && (
-              <p className="mt-8 text-sm text-store-paper/70">
+              <p className="mt-8 text-sm text-ivory/70">
                 From {tzs(Math.min(...photographyGoods.map((product) => product.price)))}
               </p>
             )}

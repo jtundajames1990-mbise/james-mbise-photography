@@ -18,13 +18,24 @@
   scrollbar-gutter: stable;
 }
 
+/* ————— Brand palette ————— */
 :root {
-  --destructive: #b3261e;
-  --chart-1: #14452c;
-  --chart-2: #a67f3f;
-  --chart-3: #66705f;
-  --chart-4: #d3cab4;
-  --chart-5: #e9e2d0;
+  --brand-charcoal: #202522;
+  --brand-charcoal-deep: #17191b;
+  --brand-forest: #173d2b;
+  --brand-forest-hover: #24543b;
+  --brand-ivory: #f2efe6;
+  --brand-champagne: #c6a46a;
+  --brand-mist: #b7bdb6;
+  --brand-line: #39413b;
+  --brand-white: #ffffff;
+
+  --destructive: #d9776a;
+  --chart-1: #c6a46a;
+  --chart-2: #24543b;
+  --chart-3: #b7bdb6;
+  --chart-4: #39413b;
+  --chart-5: #f2efe6;
 }
 
 @theme inline {
@@ -59,6 +70,14 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-charcoal: var(--brand-charcoal);
+  --color-deep: var(--brand-charcoal-deep);
+  --color-forest: var(--brand-forest);
+  --color-forest-hover: var(--brand-forest-hover);
+  --color-ivory: var(--brand-ivory);
+  --color-champagne: var(--brand-champagne);
+  --color-mist: var(--brand-mist);
+  --color-line: var(--brand-line);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -68,70 +87,62 @@
     "Liberation Mono", "Courier New", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --destructive: #ff8a80;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--site-font);
   font-size: calc(1rem * var(--site-type));
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 /* Design parameters live in the project stylesheet; the workbench only overrides these variables. */
 :root {
-  --site-bg: #f6f1e4;
-  --site-fg: #14452c;
-  --site-accent: #14452c;
-  --site-on-accent: #f7f3e8;
-  --site-surface: #e9e2d0;
-  --site-muted: #66705f;
-  --site-border: #d3cab4;
-  --site-brass: #a67f3f;
-  --site-font: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  color-scheme: dark;
+  --site-bg: var(--brand-charcoal);
+  --site-fg: var(--brand-ivory);
+  --site-accent: var(--brand-forest);
+  --site-on-accent: var(--brand-ivory);
+  --site-surface: var(--brand-charcoal-deep);
+  --site-muted: var(--brand-mist);
+  --site-border: var(--brand-line);
+  --site-brass: var(--brand-champagne);
+  --site-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Helvetica, Arial, sans-serif;
   --site-radius: 0px;
   --site-space: 1;
   --site-type: 1;
   --site-motion: 1;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --site-bg: #0a1510;
-    --site-fg: #ede8d8;
-    --site-accent: #ede8d8;
-    --site-on-accent: #0f281d;
-    --site-surface: #132019;
-    --site-muted: #9aa894;
-    --site-border: #283a2e;
-  }
-}
 
 :root {
   --background: var(--site-bg);
   --foreground: var(--site-fg);
-  --card: var(--site-bg);
+  --card: var(--brand-charcoal-deep);
   --card-foreground: var(--site-fg);
-  --popover: var(--site-bg);
+  --popover: var(--brand-charcoal-deep);
   --popover-foreground: var(--site-fg);
   --primary: var(--site-accent);
   --primary-foreground: var(--site-on-accent);
   --secondary: var(--site-surface);
   --secondary-foreground: var(--site-fg);
-  --muted: var(--site-surface);
+  --muted: var(--brand-charcoal-deep);
   --muted-foreground: var(--site-muted);
-  --accent: var(--site-surface);
-  --accent-foreground: var(--site-fg);
+  --accent: var(--brand-forest);
+  --accent-foreground: var(--brand-ivory);
   --border: var(--site-border);
   --input: var(--site-border);
-  --ring: var(--site-muted);
+  --ring: var(--brand-champagne);
   --radius: var(--site-radius);
+  --sidebar: var(--brand-charcoal-deep);
+  --sidebar-foreground: var(--site-fg);
+  --sidebar-primary: var(--brand-forest);
+  --sidebar-primary-foreground: var(--brand-ivory);
+  --sidebar-accent: var(--brand-forest);
+  --sidebar-accent-foreground: var(--brand-ivory);
+  --sidebar-border: var(--site-border);
+  --sidebar-ring: var(--brand-champagne);
 }
 @theme inline {
   --spacing: calc(0.25rem * var(--site-space));
@@ -160,40 +171,40 @@ body {
 /* ————— Editorial typography and print-room detailing ————— */
 
 .font-display {
-  font-family: "Montserrat", "Poppins", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.032em;
+  font-family: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.018em;
 }
 
 /* One documented scale: hero 44–72px, page title 36–56px, section 28–36px, card 18–22px. */
 .type-hero {
-  font-size: calc(clamp(2.75rem, 5.2vw, 4.5rem) * var(--site-type));
+  font-size: calc(clamp(2.85rem, 5.3vw, 4.6rem) * var(--site-type));
   line-height: 0.98;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 .type-page {
   font-size: calc(clamp(2.25rem, 4vw, 3.5rem) * var(--site-type));
-  line-height: 1.02;
-  letter-spacing: -0.032em;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
 }
 
 .type-section {
   font-size: calc(clamp(1.75rem, 2.6vw, 2.25rem) * var(--site-type));
-  line-height: 1.12;
-  letter-spacing: -0.028em;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
 }
 
 .type-card {
   font-size: calc(clamp(1.125rem, 1.3vw, 1.375rem) * var(--site-type));
-  line-height: 1.25;
-  letter-spacing: -0.018em;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
 }
 
 .label-caps {
-  font-family: "Montserrat", "Poppins", ui-sans-serif, system-ui, sans-serif;
-  font-size: calc(0.75rem * var(--site-type));
-  letter-spacing: 0.14em;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: calc(0.72rem * var(--site-type));
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   font-weight: 600;
 }
@@ -211,6 +222,11 @@ body {
   margin-top: 0;
 }
 
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--brand-champagne);
+  outline-offset: 3px;
+}
+
 @media print {
   header,
   footer,
@@ -225,8 +241,8 @@ body {
 }
 
 ::selection {
-  background: var(--site-fg);
-  color: var(--site-bg);
+  background: var(--brand-champagne);
+  color: var(--brand-charcoal);
 }
 
 .img-zoom img {
@@ -270,21 +286,21 @@ body {
 
 /* ————— Safari Store palette ————— */
 @theme inline {
-  --color-store-forest: #183d2b;
-  --color-store-sand: #e8d7b5;
-  --color-store-gold: #c49a45;
-  --color-store-paper: #f8f6f0;
-  --color-store-charcoal: #242824;
+  --color-store-forest: #173d2b;
+  --color-store-sand: #c6a46a;
+  --color-store-gold: #c6a46a;
+  --color-store-paper: #f2efe6;
+  --color-store-charcoal: #202522;
 }
 
 .store-display {
-  font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  font-family: "Playfair Display", "Iowan Old Style", Georgia, serif;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .store-hero-type {
   font-size: calc(clamp(3.4rem, 7.4vw, 7rem) * var(--site-type));
-  line-height: 0.92;
-  letter-spacing: -0.015em;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
 }

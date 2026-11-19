@@ -33,21 +33,22 @@ export function Home() {
   return (
     <main>
       <section className="relative">
-        <div className="relative h-[82dvh] min-h-[560px] w-full overflow-hidden bg-[#0b1410]">
+        <div className="relative h-[82dvh] min-h-[560px] w-full overflow-hidden bg-deep">
           <img
             src="/photos/james-still-water.jpg"
             alt="Elephants drinking at a waterhole in Tarangire at sunrise"
             className="absolute inset-0 h-full w-full object-cover"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1410]/65 via-[#0b1410]/5 to-[#0b1410]/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-deep/90 via-deep/45 to-deep/25 sm:via-deep/15" />
+          <div className="absolute inset-0 bg-gradient-to-r from-deep/65 via-deep/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0">
             <div className={`${shell} pb-14 lg:pb-20`}>
-              <p className="label-caps text-[#f6f1e4]/70">Selected work — Tanzania, 2023 to 2026</p>
-              <h1 className="font-display type-hero mt-4 max-w-4xl text-[#f6f1e4]">
+              <p className="label-caps text-ivory/70">Selected work — Tanzania, 2023 to 2026</p>
+              <h1 className="font-display type-hero mt-4 max-w-4xl text-ivory">
                 Where the wild waits.
               </h1>
-              <p className="mt-6 max-w-md text-base leading-relaxed text-[#f6f1e4]/75">
+              <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/85">
                 Wildlife photography by James Mbise. Stories from the Serengeti,
                 Ngorongoro, and the Tanzanian bush — editioned prints,
                 assignments, and field-tested camera rental from Arusha.
@@ -165,29 +166,29 @@ export function Home() {
         </p>
       </section>
 
-      <section className="bg-[#14452c] text-[#f6f1e4]">
+      <section className="bg-forest text-ivory">
         <div className={`${shell} grid gap-10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-24`}>
           <div>
-            <p className="label-caps text-[#f6f1e4]/60">Safari groups</p>
-            <h2 className="font-display type-section mt-4 text-[#f6f1e4]">
+            <p className="label-caps text-ivory/60">Safari groups</p>
+            <h2 className="font-display type-section mt-4 text-ivory">
               Come into the field.
             </h2>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-[#f6f1e4]/75">
+            <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/75">
               A few small-group departures each season, planned around light and
               the long wait. Travel with the person who made the photographs.
             </p>
             <Link
               to="/safaris"
-              className="label-caps mt-8 inline-flex items-center gap-2 border-b border-[#f6f1e4]/60 pb-1 hover:gap-3"
+              className="label-caps mt-8 inline-flex items-center gap-2 border-b border-ivory/60 pb-1 hover:gap-3"
             >
               All departures <ArrowRight className="size-3.5" />
             </Link>
           </div>
-          <div className="border-t border-[#f6f1e4]/25">
+          <div className="border-t border-ivory/25">
             {groups.length === 0 ? (
               <div className="pt-6">
                 <p className="font-display text-xl">The next departures are being planned.</p>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-[#f6f1e4]/70">
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-ivory/70">
                   Write to the studio with your travel dates and James will
                   suggest a route for the season.
                 </p>
@@ -202,24 +203,24 @@ export function Home() {
                   <Link
                     key={group.id}
                     to={`/safaris/${group.slug}`}
-                    className="group flex flex-wrap items-start justify-between gap-4 border-b border-[#f6f1e4]/25 py-6 last:border-b-0"
+                    className="group flex flex-wrap items-start justify-between gap-4 border-b border-ivory/25 py-6 last:border-b-0"
                   >
                     <div>
-                      <p className="label-caps text-[#f6f1e4]/60">
+                      <p className="label-caps text-ivory/60">
                         {formatRange(group.start_date, group.end_date)} · {group.destination}
                       </p>
                       <p className="font-display type-card mt-2 lg:text-xl">
                         {group.title}
                       </p>
-                      <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#f6f1e4]/65">
+                      <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-ivory/65">
                         <MapPin className="size-3.5" strokeWidth={1.5} />
                         {remaining === 0 ? "Group full" : `${remaining} places open`}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="font-display text-2xl tabular-nums">{money(group.price)}</p>
-                      <p className="label-caps text-[#f6f1e4]/55">per person</p>
-                      <span className="label-caps mt-3 inline-flex items-center gap-2 border-b border-[#f6f1e4]/50 pb-0.5 group-hover:gap-3">
+                      <p className="label-caps text-ivory/55">per person</p>
+                      <span className="label-caps mt-3 inline-flex items-center gap-2 border-b border-ivory/50 pb-0.5 group-hover:gap-3">
                         Join <ArrowRight className="size-3" />
                       </span>
                     </div>

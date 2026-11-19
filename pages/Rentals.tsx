@@ -103,8 +103,8 @@ export function Rentals() {
             aria-pressed={filter === category}
             className={`label-caps inline-flex h-10 items-center border px-4 transition-colors ${
               filter === category
-                ? "border-foreground bg-foreground text-background"
-                : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+                ? "border-forest bg-forest text-ivory"
+                : "border-border text-mist hover:border-ivory hover:text-ivory"
             }`}
           >
             {category}

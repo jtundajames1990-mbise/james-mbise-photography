@@ -14,7 +14,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
 
   const dark = tone === "dark";
   const inputClass = dark
-    ? "h-12 w-full border border-store-paper/25 bg-transparent px-4 text-base text-store-paper placeholder:text-store-paper/50 focus:border-store-gold focus:outline-none"
+    ? "h-12 w-full border border-ivory/25 bg-transparent px-4 text-base text-ivory placeholder:text-ivory/50 focus:border-champagne focus:outline-none"
     : fieldClass;
 
   async function submit(event: FormEvent) {
@@ -36,7 +36,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
 
   if (status === "done") {
     return (
-      <p className={`text-sm leading-relaxed ${dark ? "text-store-paper/85" : "text-foreground/80"}`}>
+      <p className={`text-sm leading-relaxed ${dark ? "text-ivory/85" : "text-foreground/80"}`}>
         Thank you — you are on the list. We will write only when there is something new in the
         store, and you can unsubscribe from any email.
       </p>
@@ -47,7 +47,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
     <form onSubmit={submit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className={`label-caps ${dark ? "text-store-paper/70" : "text-muted-foreground"}`}>Email</span>
+          <span className={`label-caps ${dark ? "text-ivory/70" : "text-muted-foreground"}`}>Email</span>
           <input
             type="email"
             required
@@ -59,7 +59,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
           />
         </label>
         <label className="block">
-          <span className={`label-caps ${dark ? "text-store-paper/70" : "text-muted-foreground"}`}>
+          <span className={`label-caps ${dark ? "text-ivory/70" : "text-muted-foreground"}`}>
             First name (optional)
           </span>
           <input
@@ -71,7 +71,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
           />
         </label>
       </div>
-      <label className={`flex items-start gap-3 text-xs leading-relaxed ${dark ? "text-store-paper/75" : "text-muted-foreground"}`}>
+      <label className={`flex items-start gap-3 text-xs leading-relaxed ${dark ? "text-ivory/75" : "text-muted-foreground"}`}>
         <input
           type="checkbox"
           required
@@ -92,8 +92,8 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
         disabled={status === "saving" || !consent}
         className={
           dark
-            ? "inline-flex h-12 items-center justify-center border border-store-gold px-7 label-caps text-store-gold transition-colors hover:bg-store-gold hover:text-store-forest disabled:pointer-events-none disabled:opacity-40"
-            : "inline-flex h-12 items-center justify-center border border-foreground bg-foreground px-7 label-caps text-background transition-colors hover:bg-foreground/85 disabled:pointer-events-none disabled:opacity-40"
+            ? "inline-flex h-12 items-center justify-center border border-forest bg-forest px-7 label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
+            : "inline-flex h-12 items-center justify-center border border-forest bg-forest px-7 label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
         }
       >
         {status === "saving" ? "Saving…" : "Join the list"}

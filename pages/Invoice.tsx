@@ -96,32 +96,32 @@ export function InvoicePage({ number }: { number: string }) {
           </button>
         </div>
 
-        <article className="border border-border bg-[#fffdf7] px-6 py-8 text-[#173a29] shadow-sm sm:px-10 lg:px-14 lg:py-14">
-          <header className="flex flex-wrap items-start justify-between gap-6 border-b border-[#d8d0bd] pb-7">
+        <article className="border border-border bg-[#F2EFE6] px-6 py-8 text-[#173D2B] shadow-sm sm:px-10 lg:px-14 lg:py-14">
+          <header className="flex flex-wrap items-start justify-between gap-6 border-b border-[#39413B]/25 pb-7">
             <div>
               <div className="flex items-center gap-3">
                 <BrandMark className="size-10 shrink-0" />
                 <p className="font-display text-2xl tracking-[0.16em]">JAMES MBISE</p>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#5f6b5c]">
+              <p className="mt-2 text-xs leading-relaxed text-[#39413B]">
                 Wildlife photography · Arusha, Tanzania
                 <br />
                 hello@jamesmbise.photo · +255 747 534 320
               </p>
             </div>
             <div className="sm:text-right">
-              <p className="label-caps text-[#5f6b5c]">Invoice</p>
+              <p className="label-caps text-[#39413B]">Invoice</p>
               <p className="font-display mt-1 text-xl tracking-wide">{invoice.invoice_number}</p>
-              <p className="mt-2 text-xs text-[#5f6b5c]">Issued {issuedLabel}</p>
-              <p className="mt-1 inline-block border border-[#173a29] px-2 py-0.5 text-[11px] uppercase tracking-[0.18em]">
+              <p className="mt-2 text-xs text-[#39413B]">Issued {issuedLabel}</p>
+              <p className="mt-1 inline-block border border-[#173D2B] px-2 py-0.5 text-[11px] uppercase tracking-[0.18em]">
                 {invoice.status}
               </p>
             </div>
           </header>
 
-          <div className="grid gap-8 border-b border-[#d8d0bd] py-7 sm:grid-cols-2">
+          <div className="grid gap-8 border-b border-[#39413B]/25 py-7 sm:grid-cols-2">
             <div>
-              <p className="label-caps text-[#5f6b5c]">Billed to</p>
+              <p className="label-caps text-[#39413B]">Billed to</p>
               <p className="mt-2 text-sm leading-relaxed">
                 {invoice.customer_name}
                 <br />
@@ -137,8 +137,8 @@ export function InvoicePage({ number }: { number: string }) {
               </p>
             </div>
             <div className="sm:text-right">
-              <p className="label-caps text-[#5f6b5c]">Payment</p>
-              <p className="mt-2 text-sm leading-relaxed text-[#5f6b5c]">
+              <p className="label-caps text-[#39413B]">Payment</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#39413B]">
                 {invoice.status === "paid"
                   ? "Paid in full. Thank you."
                   : "Payment is arranged directly with the studio. No card was charged by the demo checkout."}
@@ -148,7 +148,7 @@ export function InvoicePage({ number }: { number: string }) {
 
           <table className="mt-7 w-full text-sm">
             <thead>
-              <tr className="border-b border-[#173a29] text-left">
+              <tr className="border-b border-[#173D2B] text-left">
                 <th className="py-2 font-medium">Print</th>
                 <th className="py-2 text-center font-medium">Qty</th>
                 <th className="py-2 text-right font-medium">Unit</th>
@@ -157,10 +157,10 @@ export function InvoicePage({ number }: { number: string }) {
             </thead>
             <tbody>
               {invoice.items.map((item, index) => (
-                <tr key={index} className="border-b border-[#e2dbca] align-top">
+                <tr key={index} className="border-b border-[#39413B]/20 align-top">
                   <td className="py-3">
                     <p className="font-display text-lg leading-tight">{item.title}</p>
-                    <p className="mt-1 text-xs text-[#5f6b5c]">
+                    <p className="mt-1 text-xs text-[#39413B]">
                       {item.sizeLabel} · {item.sizeDimensions} · {item.frameLabel}
                     </p>
                   </td>
@@ -175,23 +175,23 @@ export function InvoicePage({ number }: { number: string }) {
           <div className="mt-6 flex justify-end">
             <dl className="w-full max-w-xs space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-[#5f6b5c]">Subtotal</dt>
+                <dt className="text-[#39413B]">Subtotal</dt>
                 <dd className="tabular-nums">{money(invoice.subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#5f6b5c]">Shipping</dt>
+                <dt className="text-[#39413B]">Shipping</dt>
                 <dd className="tabular-nums">
                   {invoice.shipping === 0 ? "Complimentary" : money(invoice.shipping)}
                 </dd>
               </div>
-              <div className="flex justify-between border-t border-[#173a29] pt-2 text-base font-semibold">
+              <div className="flex justify-between border-t border-[#173D2B] pt-2 text-base font-semibold">
                 <dt>Total</dt>
                 <dd className="tabular-nums">{money(invoice.total)}</dd>
               </div>
             </dl>
           </div>
 
-          <footer className="mt-10 border-t border-[#d8d0bd] pt-5 text-xs leading-relaxed text-[#5f6b5c]">
+          <footer className="mt-10 border-t border-[#39413B]/25 pt-5 text-xs leading-relaxed text-[#39413B]">
             <p>
               Thank you for collecting James Mbise's work. Archival pigment
               prints are made to order in Arusha and signed before dispatch.

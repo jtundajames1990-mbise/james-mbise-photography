@@ -14,7 +14,7 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border">
+    <footer className="mt-auto border-t border-forest/70 bg-deep">
       <div className={`${shell} grid gap-12 py-14 md:grid-cols-[1.6fr_1fr_1fr] lg:py-20`}>
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
@@ -35,7 +35,7 @@ export function SiteFooter() {
               <li key={link.to}>
                 <Link
                   to={link.to}
-                  className="text-sm text-foreground/85 transition-colors hover:text-foreground"
+                  className="text-sm text-ivory/85 transition-colors hover:text-champagne"
                 >
                   {link.label}
                 </Link>
@@ -46,11 +46,11 @@ export function SiteFooter() {
 
         <div>
           <p className="label-caps text-muted-foreground">Studio</p>
-          <ul className="mt-4 space-y-2.5 text-sm text-foreground/85">
+          <ul className="mt-4 space-y-2.5 text-sm text-ivory/85">
             <li>
               <a
                 href="mailto:hello@jamesmbise.photo"
-                className="underline underline-offset-4 hover:text-foreground"
+                className="underline underline-offset-4 hover:text-champagne"
               >
                 hello@jamesmbise.photo
               </a>
@@ -62,7 +62,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/admin"
-                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                className="text-xs text-mist underline underline-offset-4 hover:text-champagne"
               >
                 Studio desk
               </Link>
@@ -71,9 +71,9 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-border">
+      <div className="border-t border-line">
         <div
-          className={`${shell} flex flex-col justify-between gap-2 py-5 text-xs text-muted-foreground sm:flex-row lg:pr-24`}
+          className={`${shell} flex flex-col justify-between gap-2 pb-24 pt-5 text-xs text-mist sm:flex-row sm:pb-5 lg:pr-24`}
         >
           <p>© {new Date().getFullYear()} James Mbise. All photographs are original works.</p>
           <p>Demo checkout — no card is charged.</p>

@@ -79,7 +79,7 @@ export function Work() {
         <DialogContent className="max-w-[min(92vw,1100px)] gap-0 border-border bg-background p-0 sm:max-w-[min(92vw,1100px)]">
           {openWork && (
             <>
-              <div className="flex max-h-[76vh] items-center justify-center bg-[#0b1410]/95 p-2 sm:p-4">
+              <div className="flex max-h-[76vh] items-center justify-center bg-deep/95 p-2 sm:p-4">
                 <img
                   src={openWork.image}
                   alt={`${openWork.title} — ${openWork.location}, ${openWork.year}`}

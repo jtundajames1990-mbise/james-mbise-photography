@@ -218,7 +218,7 @@ export function StoreOrderConfirmationPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex h-12 items-center border border-foreground bg-foreground px-7 label-caps text-background transition-colors hover:bg-foreground/85 disabled:opacity-40"
+                className="inline-flex h-12 items-center border border-forest bg-forest px-7 label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:opacity-40"
               >
                 {loading ? "Looking…" : "Find order"}
               </button>

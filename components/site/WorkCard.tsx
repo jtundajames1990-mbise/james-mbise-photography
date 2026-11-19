@@ -36,7 +36,7 @@ export function WorkCard({
           loading={priority ? "eager" : "lazy"}
           className="h-full w-full object-cover"
         />
-        <div className="pointer-events-none absolute inset-0 bg-[#14452c]/0 transition-colors duration-500 group-hover:bg-[#14452c]/15" />
+        <div className="pointer-events-none absolute inset-0 bg-deep/0 group-hover:bg-deep/15" />
         {variant === "link" && (
           <span className="pointer-events-none absolute right-4 top-4 grid size-9 place-items-center bg-background/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             <ArrowUpRight className="size-4" strokeWidth={1.5} />

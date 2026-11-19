@@ -42,7 +42,7 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
           </span>
         )}
         {soldOut && (
-          <span className="absolute inset-x-0 bottom-0 bg-store-charcoal/85 py-2 text-center label-caps text-store-paper">
+          <span className="absolute inset-x-0 bottom-0 bg-charcoal/85 py-2 text-center label-caps text-ivory">
             Sold out
           </span>
         )}
@@ -69,14 +69,14 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
             type="button"
             onClick={quickAdd}
             disabled={soldOut}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-2 border border-border px-3 label-caps transition-colors hover:border-foreground hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 border border-line px-3 label-caps transition-colors hover:border-forest hover:bg-forest hover:text-ivory disabled:pointer-events-none disabled:opacity-40"
           >
             <ShoppingBag className="size-3.5" strokeWidth={1.5} />
             {soldOut ? "Sold out" : "Add to bag"}
           </button>
           <Link
             to={`/safari-store/product/${product.slug}`}
-            className="grid size-9 shrink-0 place-items-center border border-border hover:border-foreground"
+            className="grid size-9 shrink-0 place-items-center border border-line transition-colors hover:border-champagne hover:text-champagne"
             aria-label={`View ${product.name}`}
           >
             <ArrowUpRight className="size-4" strokeWidth={1.5} />

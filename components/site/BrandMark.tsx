@@ -14,7 +14,7 @@ export function BrandMark({ className = "" }: Props) {
       aria-hidden="true"
       className={className}
     >
-      <circle cx="32" cy="32" r="29" stroke="#a67f3f" strokeWidth="2" />
+      <circle cx="32" cy="32" r="29" stroke="#C6A46A" strokeWidth="2" />
       <path
         d="M27 46.5V14.5l10.4 14L48 14.5v32M27 14.5v32c0 7.2-7.4 8.8-9.2 3.2"
         stroke="currentColor"

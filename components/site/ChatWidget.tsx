@@ -129,7 +129,7 @@ export function ChatWidget() {
           onClick={() => setOpen(true)}
           aria-label="Message James"
           title="Message James"
-          className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-foreground text-background shadow-lg transition-transform hover:-translate-y-0.5"
+          className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-forest text-ivory shadow-lg transition-colors hover:bg-forest-hover"
         >
           <MessageCircle className="size-5" strokeWidth={1.5} />
         </button>
@@ -140,16 +140,16 @@ export function ChatWidget() {
           aria-label="Chat with James"
           className="fixed inset-x-3 bottom-3 z-50 flex max-h-[82dvh] flex-col border border-border bg-background shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px]"
         >
-          <header className="flex items-start justify-between gap-3 bg-foreground px-5 py-4 text-background">
+          <header className="flex items-start justify-between gap-3 bg-forest px-5 py-4 text-ivory">
             <div>
               <p className="font-display text-lg leading-tight">Chat with James</p>
-              <p className="label-caps mt-1 text-background/70">Arusha studio · replies personally</p>
+              <p className="label-caps mt-1 text-ivory/70">Arusha studio · replies personally</p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close chat"
-              className="grid size-8 place-items-center text-background/80 hover:text-background"
+              className="grid size-8 place-items-center text-ivory/80 hover:text-ivory"
             >
               <X className="size-4" />
             </button>
@@ -173,7 +173,7 @@ export function ChatWidget() {
                 <label htmlFor="chat-phone" className="label-caps mb-1.5 block">Phone / WhatsApp</label>
                 <input id="chat-phone" name="phone" className={fieldClass} autoComplete="tel" placeholder="+255 …" />
               </div>
-              <button type="submit" className="label-caps w-full bg-foreground px-4 py-3 text-background">
+              <button type="submit" className="label-caps w-full bg-forest px-4 py-3 text-ivory transition-colors hover:bg-forest-hover">
                 Start chatting
               </button>
             </form>
@@ -191,7 +191,7 @@ export function ChatWidget() {
                     key={message.id}
                     className={`max-w-[85%] px-3.5 py-2.5 text-sm leading-relaxed ${
                       message.sender === "customer"
-                        ? "ml-auto bg-foreground text-background"
+                        ? "ml-auto bg-forest text-ivory"
                         : "mr-auto border border-border bg-secondary text-foreground"
                     }`}
                   >
@@ -228,7 +228,7 @@ export function ChatWidget() {
                     type="submit"
                     disabled={busy || !draft.trim()}
                     aria-label="Send message"
-                    className="grid size-11 shrink-0 place-items-center bg-foreground text-background disabled:opacity-40"
+                    className="grid size-11 shrink-0 place-items-center bg-forest text-ivory transition-colors hover:bg-forest-hover disabled:opacity-40"
                   >
                     <Send className="size-4" strokeWidth={1.5} />
                   </button>

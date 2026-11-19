@@ -33,7 +33,7 @@ export function StoreNav() {
   const active = (to: string) => path === to || path.startsWith(`${to}/`);
 
   return (
-    <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur-md lg:top-20">
+    <div className="sticky top-16 z-30 border-b border-line bg-deep/95 backdrop-blur-md lg:top-20">
       <div className={`${shell} flex h-14 items-center gap-4 lg:gap-7`}>
         <Link to="/safari-store" className="store-display shrink-0 text-lg tracking-tight">
           Safari Store
@@ -43,8 +43,8 @@ export function StoreNav() {
             to="/safari-store/collections"
             className={`label-caps border-b pb-0.5 ${
               active("/safari-store/collections")
-                ? "border-foreground text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-champagne text-ivory"
+                : "border-transparent text-mist hover:text-ivory"
             }`}
           >
             Collections
@@ -55,8 +55,8 @@ export function StoreNav() {
               to={`/safari-store/category/${category.key}`}
               className={`label-caps border-b pb-0.5 ${
                 active(`/safari-store/category/${category.key}`)
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "border-champagne text-ivory"
+                  : "border-transparent text-mist hover:text-ivory"
               }`}
             >
               {shortLabels[category.key]}
@@ -69,13 +69,13 @@ export function StoreNav() {
             <label htmlFor="store-nav-search" className="sr-only">
               Search the store
             </label>
-            <div className="flex h-9 items-center border border-border focus-within:border-foreground">
+            <div className="flex h-9 items-center border border-line focus-within:border-champagne">
               <input
                 id="store-nav-search"
                 value={term}
                 onChange={(event) => setTerm(event.target.value)}
                 placeholder="Search the store"
-                className="h-full w-40 bg-transparent px-3 text-sm placeholder:text-muted-foreground/80 focus:outline-none xl:w-52"
+                className="h-full w-40 bg-transparent px-3 text-sm placeholder:text-mist/70 focus:outline-none xl:w-52"
               />
               <button type="submit" className="grid h-full w-9 place-items-center" aria-label="Search">
                 <Search className="size-4" strokeWidth={1.5} />
@@ -105,7 +105,7 @@ export function StoreNav() {
           className="flex items-center gap-5 overflow-x-auto px-5 pb-3 text-nowrap sm:px-8"
           aria-label="Store categories"
         >
-          <Link to="/safari-store/collections" className="label-caps text-muted-foreground">
+          <Link to="/safari-store/collections" className="label-caps text-mist">
             Collections
           </Link>
           {storeCategories.map((category) => (
@@ -114,8 +114,8 @@ export function StoreNav() {
               to={`/safari-store/category/${category.key}`}
               className={`label-caps ${
                 active(`/safari-store/category/${category.key}`)
-                  ? "text-foreground"
-                  : "text-muted-foreground"
+                  ? "text-champagne"
+                  : "text-mist"
               }`}
             >
               {shortLabels[category.key]}

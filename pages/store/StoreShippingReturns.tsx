@@ -283,7 +283,7 @@ export function StoreShippingReturns() {
                 <button
                   type="submit"
                   disabled={status === "saving"}
-                  className="inline-flex h-12 w-full items-center justify-center border border-foreground bg-foreground label-caps text-background hover:bg-foreground/85 disabled:opacity-40"
+                  className="inline-flex h-12 w-full items-center justify-center border border-forest bg-forest label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:opacity-40"
                 >
                   {status === "saving" ? "Sending…" : "Send message"}
                 </button>

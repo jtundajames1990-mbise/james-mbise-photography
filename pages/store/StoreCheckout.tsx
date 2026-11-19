@@ -177,7 +177,7 @@ export function StoreCheckoutPage() {
           </p>
           <Link
             to="/safari-store/collections"
-            className="label-caps mt-8 inline-flex h-12 items-center border border-foreground bg-foreground px-6 text-background hover:bg-foreground/85"
+            className="label-caps mt-8 inline-flex h-12 items-center border border-forest bg-forest px-6 text-ivory hover:border-forest-hover hover:bg-forest-hover"
           >
             Shop collections
           </Link>
@@ -461,7 +461,7 @@ export function StoreCheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || !zone || availableZones.length === 0}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 border border-foreground bg-foreground label-caps text-background transition-colors hover:bg-foreground/85 disabled:pointer-events-none disabled:opacity-40"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 border border-forest bg-forest label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
                 >
                   <Lock className="size-3.5" strokeWidth={1.75} />
                   {submitting ? "Placing order…" : "Place order"}

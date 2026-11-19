@@ -78,8 +78,8 @@ export function Journal() {
                   loading="eager"
                 />
               ) : (
-                <div className="flex aspect-[4/3] items-end bg-[#14452c] p-8">
-                  <span className="font-display text-4xl leading-none text-[#f6f1e4]/90">
+                <div className="flex aspect-[4/3] items-end bg-forest p-8">
+                  <span className="font-display text-4xl leading-none text-ivory/90">
                     {lead.title}
                   </span>
                 </div>

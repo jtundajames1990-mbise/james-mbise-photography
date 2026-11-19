@@ -28,19 +28,19 @@ export function Safaris() {
 
   return (
     <main>
-      <section className="relative overflow-hidden bg-[#0b1710]">
+      <section className="relative overflow-hidden bg-deep">
         <img
           src="/photos/james-north-ridge.jpg"
           alt="The Rift Wall at first light"
           className="absolute inset-0 h-full w-full object-cover opacity-75"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1710] via-[#0b1710]/30 to-[#0b1710]/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/30 to-deep/10" />
         <div className={`${shell} relative flex min-h-[62vh] flex-col justify-end pb-14 pt-28 lg:min-h-[68vh] lg:pb-20`}>
-          <p className="label-caps text-[#f6f1e4]/65">Safari groups · Northern Tanzania</p>
-          <h1 className="font-display type-hero mt-4 max-w-4xl text-[#f6f1e4]">
+          <p className="label-caps text-ivory/65">Safari groups · Northern Tanzania</p>
+          <h1 className="font-display type-hero mt-4 max-w-4xl text-ivory">
             Travel with me.
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-[#f6f1e4]/80">
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-ivory/80">
             A few small-group departures each season, built around light, patience,
             and the places I return to. Join a scheduled safari or ask about a
             private one.
@@ -139,8 +139,8 @@ export function Safaris() {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex h-48 items-end bg-[#14452c] p-5 md:h-full">
-                        <MapPin className="size-6 text-[#f6f1e4]/70" strokeWidth={1.4} />
+                      <div className="flex h-48 items-end bg-forest p-5 md:h-full">
+                        <MapPin className="size-6 text-ivory/70" strokeWidth={1.4} />
                       </div>
                     )}
                   </div>
