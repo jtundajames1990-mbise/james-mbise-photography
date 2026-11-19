@@ -76,7 +76,18 @@ export function application({ db, requireUser, BackendError }) {
     try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); } catch { fail('invalid_input', 400); }
   }
 
-  const studio = studioApplication({ db, requireUser, fail, rows, now, input });
+  // A missing studio table means the auth migration has not been applied yet;
+  // report that precisely instead of a generic provider error.
+  const studioRows = (result) => {
+    if (result.error) {
+      const code = result.error.code;
+      if (code === 'PGRST205' || code === '42P01') fail('desk_not_ready', 503);
+      fail(code, result.error.status);
+    }
+    return result.data;
+  };
+
+  const studio = studioApplication({ db, requireUser, fail, rows: studioRows, now, input });
 
   async function requireAdmin(ctx) {
     const { account } = await studio.requireAccount(ctx);

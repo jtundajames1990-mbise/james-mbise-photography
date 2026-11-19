@@ -40,6 +40,7 @@ const MESSAGES: Record<string, string> = {
   limiter_busy: "The studio service is busy. Please try again in a moment.",
   limiter_unavailable: "Sign-in checks are temporarily unavailable. Please try again shortly.",
   session_unavailable: "The studio service could not start a session. Please try again.",
+  desk_not_ready: "The studio account database has not been set up yet.",
 };
 
 export async function requestJson(

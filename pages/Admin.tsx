@@ -252,6 +252,7 @@ export function Admin() {
   const [session, setSession] = useState<StudioSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [mode, setMode] = useState<"login" | "setup" | "reset">("login");
 
   const loadSession = useCallback(async () => {
@@ -267,9 +268,11 @@ export function Admin() {
       };
       setSession(next);
       setError("");
+      setErrorCode("");
       setMode(next.configured ? "login" : "setup");
     } catch (err) {
       setError((err as ApiError).message);
+      setErrorCode((err as ApiError).code);
     } finally {
       setLoading(false);
     }
@@ -297,6 +300,30 @@ export function Admin() {
   }
 
   if (!session) {
+    if (errorCode === "desk_not_ready") {
+      return (
+        <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-24`}>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
+            <p className="label-caps text-muted-foreground">Studio desk</p>
+          </div>
+          <h1 className="font-display type-page mt-3">One setup step remains.</h1>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            The site is running the new studio desk, but its database tables have
+            not been created yet. Apply the studio account schema to this site&rsquo;s
+            database and publish again — the desk then opens for account setup.
+          </p>
+          <ol className="mt-6 space-y-2 text-sm leading-relaxed text-muted-foreground">
+            <li>1. Apply <code className="font-mono text-xs">schema/studio-auth.sql</code> through the site&rsquo;s database migration.</li>
+            <li>2. Publish the site so the Function and assets match.</li>
+            <li>3. Reload this page — you will be asked to create the studio account.</li>
+          </ol>
+          <button type="button" onClick={() => void loadSession()} className={`${btnPrimary} mt-8 self-start`}>
+            Check again
+          </button>
+        </main>
+      );
+    }
     return (
       <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-24`}>
         <p className="label-caps text-muted-foreground">Studio desk</p>
