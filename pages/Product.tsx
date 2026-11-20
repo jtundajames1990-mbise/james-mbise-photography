@@ -138,7 +138,7 @@ export function Product({ slug }: { slug: string }) {
                   className={`border px-3 py-3 text-left transition-colors ${
                     size === option.key
                       ? "border-forest bg-forest text-ivory"
-                      : "border-border hover:border-forest"
+                      : "border-border hover:border-ivory/50"
                   }`}
                 >
                   <span className="label-caps block">{option.label}</span>
@@ -162,7 +162,7 @@ export function Product({ slug }: { slug: string }) {
                   className={`border px-3 py-3 text-left transition-colors ${
                     frame === option.key
                       ? "border-forest bg-forest text-ivory"
-                      : "border-border hover:border-forest"
+                      : "border-border hover:border-ivory/50"
                   }`}
                 >
                   <span className="text-sm">{option.label}</span>
@@ -178,7 +178,7 @@ export function Product({ slug }: { slug: string }) {
             <div className="flex items-center border border-border">
               <button
                 type="button"
-                className="grid h-12 w-11 place-items-center hover:bg-foreground/5"
+                className="grid h-12 w-11 place-items-center hover:bg-ivory/5"
                 aria-label="Decrease quantity"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}
               >
@@ -187,7 +187,7 @@ export function Product({ slug }: { slug: string }) {
               <span className="w-10 text-center text-base tabular-nums">{qty}</span>
               <button
                 type="button"
-                className="grid h-12 w-11 place-items-center hover:bg-foreground/5"
+                className="grid h-12 w-11 place-items-center hover:bg-ivory/5"
                 aria-label="Increase quantity"
                 onClick={() => setQty((value) => Math.min(9, value + 1))}
               >

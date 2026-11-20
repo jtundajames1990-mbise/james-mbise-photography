@@ -96,7 +96,7 @@ export function InvoicePage({ number }: { number: string }) {
           </button>
         </div>
 
-        <article className="border border-border bg-[#FFFDF7] px-6 py-8 text-[#173D2B] shadow-[0_18px_45px_rgba(27,34,29,0.08)] sm:px-10 lg:px-14 lg:py-14">
+        <article className="border border-border bg-[#F2EFE6] px-6 py-8 text-[#173D2B] shadow-sm sm:px-10 lg:px-14 lg:py-14">
           <header className="flex flex-wrap items-start justify-between gap-6 border-b border-[#39413B]/25 pb-7">
             <div>
               <div className="flex items-center gap-3">

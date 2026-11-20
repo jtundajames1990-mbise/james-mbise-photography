@@ -219,7 +219,7 @@ export function Home() {
                     </div>
                     <div className="text-right">
                       <p className="font-display text-2xl tabular-nums">{money(group.price)}</p>
-                      <p className="label-caps text-ivory/55">per person</p>
+                      <p className="label-caps text-ivory/70">per person</p>
                       <span className="label-caps mt-3 inline-flex items-center gap-2 border-b border-ivory/50 pb-0.5 group-hover:gap-3">
                         Join <ArrowRight className="size-3" />
                       </span>
