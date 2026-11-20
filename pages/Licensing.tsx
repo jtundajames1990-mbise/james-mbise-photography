@@ -80,7 +80,7 @@ export function Licensing() {
           </a>
           <Link
             to="/contact"
-            className="inline-flex h-12 items-center border border-line px-7 label-caps transition-colors hover:border-ivory/70"
+            className="inline-flex h-12 items-center border border-border px-7 label-caps transition-colors hover:border-forest"
           >
             Contact the studio
           </Link>

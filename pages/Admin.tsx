@@ -306,7 +306,7 @@ export function Admin() {
       return (
         <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-24`}>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
+            <ShieldCheck className="size-4 text-forest" strokeWidth={1.5} />
             <p className="label-caps text-muted-foreground">Studio desk</p>
           </div>
           <h1 className="font-display type-page mt-3">One setup step remains.</h1>
@@ -441,7 +441,7 @@ function AccessShell({
   return (
     <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-20`}>
       <div className="flex items-center gap-2">
-        <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
+        <ShieldCheck className="size-4 text-forest" strokeWidth={1.5} />
         <p className="label-caps text-muted-foreground">Studio desk</p>
       </div>
       <h1 className="font-display type-page mt-3 leading-tight">{title}</h1>

@@ -104,7 +104,7 @@ export function Rentals() {
             className={`label-caps inline-flex h-10 items-center border px-4 transition-colors ${
               filter === category
                 ? "border-forest bg-forest text-ivory"
-                : "border-border text-mist hover:border-ivory hover:text-ivory"
+                : "border-border text-muted-foreground hover:border-forest hover:text-forest"
             }`}
           >
             {category}

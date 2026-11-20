@@ -9,8 +9,8 @@ export function DemoNotice({
 }) {
   if (catalogue === "live") return null;
   return (
-    <p className={`border-y border-line bg-champagne/10 px-4 py-2.5 text-center text-xs leading-relaxed text-mist ${className}`}>
-      <span className="label-caps mr-2 text-champagne">Preview catalogue</span>
+    <p className={`border-y border-border bg-champagne/15 px-4 py-2.5 text-center text-xs leading-relaxed text-muted-foreground ${className}`}>
+      <span className="label-caps mr-2 text-forest">Preview catalogue</span>
       Demo products are marked as such while real inventory is prepared. Checkout runs in test
       mode — no payment is taken.{" "}
       <Link to="/safari-store/shipping-returns#payments" className="underline underline-offset-2">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Check, Minus, Plus, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@/lib/router";
 import { useCart } from "@/lib/cart";
@@ -56,6 +56,25 @@ export function Product({ slug }: { slug: string }) {
     toast("Added to your bag", {
       description: `${work.title} — ${getSizeLabel()} · ${getFrame(frame).label}`,
     });
+  };
+
+  const share = async () => {
+    const url = `${window.location.origin}/shop/${work.slug}`;
+    const payload = {
+      title: `${work.title} — James Mbise`,
+      text: `${work.title}, ${work.year} — ${work.location}. Archival print from the collection.`,
+      url,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(payload);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast("Link copied", { description: "Paste it wherever you like." });
+    } catch {
+      toast("Could not share", { description: url });
+    }
   };
 
   const getSizeLabel = () => sizes.find((item) => item.key === size)!.dimensions;
@@ -119,7 +138,7 @@ export function Product({ slug }: { slug: string }) {
                   className={`border px-3 py-3 text-left transition-colors ${
                     size === option.key
                       ? "border-forest bg-forest text-ivory"
-                      : "border-border hover:border-ivory/50"
+                      : "border-border hover:border-forest"
                   }`}
                 >
                   <span className="label-caps block">{option.label}</span>
@@ -143,7 +162,7 @@ export function Product({ slug }: { slug: string }) {
                   className={`border px-3 py-3 text-left transition-colors ${
                     frame === option.key
                       ? "border-forest bg-forest text-ivory"
-                      : "border-border hover:border-ivory/50"
+                      : "border-border hover:border-forest"
                   }`}
                 >
                   <span className="text-sm">{option.label}</span>
@@ -159,7 +178,7 @@ export function Product({ slug }: { slug: string }) {
             <div className="flex items-center border border-border">
               <button
                 type="button"
-                className="grid h-12 w-11 place-items-center hover:bg-ivory/5"
+                className="grid h-12 w-11 place-items-center hover:bg-foreground/5"
                 aria-label="Decrease quantity"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}
               >
@@ -168,7 +187,7 @@ export function Product({ slug }: { slug: string }) {
               <span className="w-10 text-center text-base tabular-nums">{qty}</span>
               <button
                 type="button"
-                className="grid h-12 w-11 place-items-center hover:bg-ivory/5"
+                className="grid h-12 w-11 place-items-center hover:bg-foreground/5"
                 aria-label="Increase quantity"
                 onClick={() => setQty((value) => Math.min(9, value + 1))}
               >
@@ -186,6 +205,13 @@ export function Product({ slug }: { slug: string }) {
           <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Check className="size-3.5" /> Ships worldwide in 5–7 days
           </p>
+          <button
+            type="button"
+            onClick={() => void share()}
+            className="label-caps mt-4 inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <Share2 className="size-3.5" /> Share this photograph
+          </button>
 
           <Accordion type="single" collapsible className="mt-8 border-t border-border">
             <AccordionItem value="details" className="border-b border-border">

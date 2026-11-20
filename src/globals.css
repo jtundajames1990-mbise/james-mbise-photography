@@ -88,7 +88,14 @@
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(
+    ellipse 120% 65% at 50% 0%,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0) 62%
+  );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--site-font);
   font-size: calc(1rem * var(--site-type));
@@ -99,14 +106,14 @@ body {
 
 /* Design parameters live in the project stylesheet; the workbench only overrides these variables. */
 :root {
-  color-scheme: dark;
-  --site-bg: var(--brand-charcoal);
-  --site-fg: var(--brand-ivory);
+  color-scheme: light;
+  --site-bg: #f4f0e6;
+  --site-fg: #1b221d;
   --site-accent: var(--brand-forest);
   --site-on-accent: var(--brand-ivory);
-  --site-surface: var(--brand-charcoal-deep);
-  --site-muted: var(--brand-mist);
-  --site-border: var(--brand-line);
+  --site-surface: #eae3d2;
+  --site-muted: #5c655a;
+  --site-border: #d8cfba;
   --site-brass: var(--brand-champagne);
   --site-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Helvetica, Arial, sans-serif;
@@ -119,30 +126,30 @@ body {
 :root {
   --background: var(--site-bg);
   --foreground: var(--site-fg);
-  --card: var(--brand-charcoal-deep);
+  --card: #fbf8f1;
   --card-foreground: var(--site-fg);
-  --popover: var(--brand-charcoal-deep);
+  --popover: #fbf8f1;
   --popover-foreground: var(--site-fg);
   --primary: var(--site-accent);
   --primary-foreground: var(--site-on-accent);
   --secondary: var(--site-surface);
   --secondary-foreground: var(--site-fg);
-  --muted: var(--brand-charcoal-deep);
+  --muted: #efe9db;
   --muted-foreground: var(--site-muted);
-  --accent: var(--brand-forest);
-  --accent-foreground: var(--brand-ivory);
+  --accent: #ece5d5;
+  --accent-foreground: var(--site-fg);
   --border: var(--site-border);
   --input: var(--site-border);
-  --ring: var(--brand-champagne);
+  --ring: var(--brand-forest);
   --radius: var(--site-radius);
-  --sidebar: var(--brand-charcoal-deep);
+  --sidebar: #efe9db;
   --sidebar-foreground: var(--site-fg);
   --sidebar-primary: var(--brand-forest);
   --sidebar-primary-foreground: var(--brand-ivory);
-  --sidebar-accent: var(--brand-forest);
-  --sidebar-accent-foreground: var(--brand-ivory);
+  --sidebar-accent: #e3dbc8;
+  --sidebar-accent-foreground: var(--site-fg);
   --sidebar-border: var(--site-border);
-  --sidebar-ring: var(--brand-champagne);
+  --sidebar-ring: var(--brand-forest);
 }
 @theme inline {
   --spacing: calc(0.25rem * var(--site-space));
@@ -223,7 +230,7 @@ body {
 }
 
 :where(a, button, summary):focus-visible {
-  outline: 2px solid var(--brand-champagne);
+  outline: 2px solid var(--brand-forest);
   outline-offset: 3px;
 }
 

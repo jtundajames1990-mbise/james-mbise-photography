@@ -41,7 +41,7 @@ export function SiteHeader() {
     path === to || path.startsWith(`${to}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-deep/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
       <div className={`${shell} flex h-16 items-center justify-between gap-6 lg:h-20`}>
         <div className="flex items-center gap-6">
           <button
@@ -74,8 +74,8 @@ export function SiteHeader() {
               to={item.to}
               className={`label-caps border-b pb-1 transition-colors ${
                 isActive(item.to)
-                  ? "border-champagne text-ivory"
-                  : "border-transparent text-mist hover:text-ivory"
+                  ? "border-forest text-forest"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               {item.label}
@@ -96,7 +96,7 @@ export function SiteHeader() {
       </div>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-[86%] max-w-xs gap-0 border-r border-line bg-deep p-0">
+        <SheetContent side="left" className="w-[86%] max-w-xs gap-0 border-r border-border bg-background p-0">
           <SheetHeader className="border-b border-border px-6 py-5 text-left">
             <SheetTitle className="flex items-center gap-2.5 font-display text-xl tracking-[0.2em]">
               <BrandMark className="size-6" />
@@ -113,8 +113,8 @@ export function SiteHeader() {
                 to={item.to}
                 onClick={() => setMenuOpen(false)}
                 aria-current={isActive(item.to) ? "page" : undefined}
-                className={`font-display border-b border-line py-4 text-2xl transition-colors ${
-                  isActive(item.to) ? "text-champagne" : "text-ivory hover:text-champagne"
+                className={`font-display border-b border-border py-4 text-2xl transition-colors ${
+                  isActive(item.to) ? "text-forest" : "text-foreground hover:text-forest"
                 }`}
               >
                 {item.label}

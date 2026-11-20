@@ -175,8 +175,16 @@ export default function App() {
       <CartProvider>
         <StoreCartProvider>
           <div className="flex min-h-dvh flex-col">
+            <a
+              href="#main-content"
+              className="fixed left-4 top-4 z-[60] -translate-y-40 border border-forest bg-forest px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ivory transition-transform focus:translate-y-0"
+            >
+              Skip to content
+            </a>
             <SiteHeader />
-            <Routes />
+            <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+              <Routes />
+            </div>
             <SiteFooter />
             <CartSheet />
             <ChatWidget />

@@ -54,7 +54,7 @@ const kindTone: Record<string, string> = {
   rate_limited: "border-amber-500/50 text-amber-700",
   blocked: "border-red-500/50 text-red-700",
   bot_like: "border-border text-muted-foreground",
-  admin_action: "border-champagne/60 text-champagne",
+  admin_action: "border-forest/40 text-forest",
 };
 
 function when(value: string) {

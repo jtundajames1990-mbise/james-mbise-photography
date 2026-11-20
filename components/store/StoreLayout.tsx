@@ -8,23 +8,23 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     <>
       <StoreNav />
       {children}
-      <section className="mt-20 border-t border-line">
-        <div className={`${shell} flex flex-wrap items-center gap-x-7 gap-y-2 py-5 label-caps text-mist`}>
-          <Link to="/safari-store/collections" className="transition-colors hover:text-champagne">
+      <section className="mt-20 border-t border-border">
+        <div className={`${shell} flex flex-wrap items-center gap-x-7 gap-y-2 py-5 label-caps text-muted-foreground`}>
+          <Link to="/safari-store/collections" className="transition-colors hover:text-forest">
             All collections
           </Link>
-          <Link to="/shop" className="transition-colors hover:text-champagne">
+          <Link to="/shop" className="transition-colors hover:text-forest">
             Wildlife prints
           </Link>
-          <Link to="/safari-store/shipping-returns" className="transition-colors hover:text-champagne">
+          <Link to="/safari-store/shipping-returns" className="transition-colors hover:text-forest">
             Shipping &amp; returns
           </Link>
-          <Link to="/contact" className="transition-colors hover:text-champagne">
+          <Link to="/contact" className="transition-colors hover:text-forest">
             Ask about the store
           </Link>
           <a
             href="mailto:hello@jamesmbise.photo"
-            className="ml-auto hidden transition-colors hover:text-champagne sm:inline"
+            className="ml-auto hidden transition-colors hover:text-forest sm:inline"
           >
             hello@jamesmbise.photo
           </a>
