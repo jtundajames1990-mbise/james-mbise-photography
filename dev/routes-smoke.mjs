@@ -1,6 +1,7 @@
 // Credential-free smoke test for the studio routes (local fixture DB, not deployment).
 import { createHmac } from "node:crypto";
 import { application } from "../functions/routes.mjs";
+import { STORE_CATEGORIES } from "../functions/store-catalog.mjs";
 
 class BackendError extends Error {
   constructor(code, status) {
@@ -340,7 +341,7 @@ expect("alerts feed", alerts.status === 200 && alerts.data.alerts.length >= 3 &&
 // ---- Safari Store --------------------------------------------------------
 const storeList = await call("GET", "/api/store/products?limit=48");
 expect("store demo catalogue fallback", storeList.status === 200 && storeList.data.catalogue === "demo" && storeList.data.products.length >= 18, JSON.stringify(storeList.data).slice(0, 200));
-expect("store categories counted", storeList.data.categories?.length === 6 && storeList.data.categories.some((c) => c.key === "tshirts" && c.count >= 3));
+expect("store categories counted", storeList.data.categories?.length === STORE_CATEGORIES.length && storeList.data.categories.some((c) => c.key === "tshirts" && c.count >= 3) && storeList.data.categories.some((c) => c.key === "batiki" && c.count === 8));
 
 const tees = await call("GET", "/api/store/products?category=tshirts&sort=price-asc");
 expect("store category filter", tees.status === 200 && tees.data.products.every((p) => p.category === "tshirts"));

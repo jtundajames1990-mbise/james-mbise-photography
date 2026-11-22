@@ -3,6 +3,8 @@ export type StoreCategory = {
   name: string;
   blurb: string;
   image: string;
+  banner?: string;
+  story?: string;
 };
 
 export const storeCategories: StoreCategory[] = [
@@ -41,6 +43,15 @@ export const storeCategories: StoreCategory[] = [
     name: "Exclusive Collections",
     blurb: "Limited gift sets and paired editions made to travel well.",
     image: "/photos/store/category-gifts.jpg",
+  },
+  {
+    key: "batiki",
+    name: "African Batiki",
+    blurb: "Batik-inspired shirts, wrap pieces and home textiles in indigo, ochre and clay.",
+    image: "/photos/store/category-batiki.jpg",
+    banner: "/photos/store/category-batiki-banner.jpg",
+    story:
+      "Pattern has always travelled in East Africa — stamped, painted and dyed onto cloth, then worn as a record of place. This collection gathers batik-inspired shirts, wrap pieces and textiles in indigo, ochre and clay, cut for everyday wear. Every listing names its process: some pieces are hand-dyed wax-resist cotton, others are machine-printed.",
   },
 ];
 

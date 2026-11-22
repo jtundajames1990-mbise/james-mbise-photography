@@ -24,6 +24,19 @@ const wide = [
   ["category-gifts.jpg", "store-product-wild-africa-gift-set_1795334514036_9964cbf4.png"],
 ];
 
+const batiki = [
+  ["category-batiki.jpg", "batiki-category-cover_1795339705721_3b9a9f85.png", "wide"],
+  ["category-batiki-banner.jpg", "batiki-category-banner_1795339727280_a1fd9aab.png", "product"],
+  ["batik-kanga-shirt.jpg", "batik-kanga-shirt_1795339745165_7f56e99e.png", "product"],
+  ["batik-zamani-dress.jpg", "batik-zamani-dress_1795339766447_6b90ffba.png", "product"],
+  ["batik-pemba-skirt.jpg", "batik-pemba-skirt_1795339786387_7eda16df.png", "product"],
+  ["batik-mwanzo-panel.jpg", "batik-mwanzo-panel_1795339812940_63b36d21.png", "product"],
+  ["batik-bahari-scarf.jpg", "batik-bahari-scarf_1795339832955_572e2a63.png", "product"],
+  ["batik-tembo-tote.jpg", "batik-tembo-tote_1795339854342_5329b1ae.png", "product"],
+  ["batik-zanzibar-cushion.jpg", "batik-zanzibar-cushion_1795339877559_112f801b.png", "product"],
+  ["batik-bucket-hat.jpg", "batik-bucket-hat_1795339898673_b5f10dae.png", "product"],
+];
+
 const product = [
   ["acacia-field-shirt.jpg", "store-product-acacia-field-shirt_1795335070304_568b1362.png"],
   ["acacia-field-shirt-pocket.jpg", "store-product-acacia-shirt_1795333133506_8f8fde90.png"],
@@ -105,6 +118,13 @@ for (const [name, file] of hero) {
 }
 for (const [name, file] of wide) {
   const bytes = await prepare(name, file, "wide", force);
+  if (bytes) {
+    generated += 1;
+    total += bytes;
+  }
+}
+for (const [name, file, mode] of batiki) {
+  const bytes = await prepare(name, file, mode, force);
   if (bytes) {
     generated += 1;
     total += bytes;

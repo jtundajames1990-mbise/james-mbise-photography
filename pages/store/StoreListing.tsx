@@ -39,10 +39,11 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
   const [maxDraft, setMaxDraft] = useState(max);
 
   const heading = mode === "category" ? categoryName(category) : "Search the store";
+  const info = mode === "category" ? storeCategories.find((entry) => entry.key === category) : undefined;
   const blurb =
     mode === "category"
-      ? storeCategories.find((entry) => entry.key === category)?.blurb ?? ""
-      : "Find safari clothing, field gear, photography T-shirts, mugs and gift sets.";
+      ? info?.blurb ?? ""
+      : "Find safari clothing, batik-inspired textiles, field gear, photography T-shirts, mugs and gift sets.";
 
   usePageMeta({
     title:
@@ -54,9 +55,9 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
     description:
       mode === "category"
         ? `${heading} from the Safari Store by James Mbise. ${blurb}`
-        : `Search the Safari Store for safari clothing, wildlife photography merchandise and field gear. ${q ? `Results for ${q}.` : ""}`,
+        : `Search the Safari Store for safari clothing, batik-inspired textiles, wildlife photography merchandise and field gear. ${q ? `Results for ${q}.` : ""}`,
     path: base,
-    image: storeCategories.find((entry) => entry.key === category)?.image ?? "/photos/store/store-hero.jpg",
+    image: info?.banner ?? info?.image ?? "/photos/store/store-hero.jpg",
   });
 
   useEffect(() => {
@@ -124,6 +125,19 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
         {blurb && <p className="mt-4 max-w-xl text-base leading-relaxed text-foreground/80">{blurb}</p>}
       </header>
 
+      {info?.banner && (
+        <div className={`${shell} mt-8`}>
+          <img
+            src={info.banner}
+            alt={`${info.name} collection — hand-dyed batik cloth in indigo and ochre`}
+            className="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:aspect-[16/7]"
+          />
+          {info.story && (
+            <p className="mt-5 max-w-3xl text-sm leading-relaxed text-foreground/75">{info.story}</p>
+          )}
+        </div>
+      )}
+
       <div className={`${shell} mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-y border-border py-3`}>
         <span className="label-caps inline-flex items-center gap-2 text-muted-foreground">
           <SlidersHorizontal className="size-3.5" /> Filters
@@ -181,7 +195,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
                 id="store-search"
                 value={searchDraft}
                 onChange={(event) => setSearchDraft(event.target.value)}
-                placeholder="Search clothing, gear, wildlife designs…"
+                placeholder="Search clothing, batik, gear, wildlife designs…"
                 className="h-11 w-full border border-border bg-transparent pl-11 pr-4 text-sm focus:border-foreground focus:outline-none"
               />
             </div>

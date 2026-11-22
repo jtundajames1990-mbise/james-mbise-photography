@@ -12,6 +12,7 @@ const shortLabels: Record<string, string> = {
   mugs: "Mugs",
   bottles: "Bottles",
   gifts: "Gifts",
+  batiki: "Batiki",
 };
 
 export function StoreNav() {
@@ -34,11 +35,11 @@ export function StoreNav() {
 
   return (
     <div className="sticky top-16 z-30 border-b border-line bg-deep/95 backdrop-blur-md lg:top-20">
-      <div className={`${shell} flex h-14 items-center gap-4 lg:gap-7`}>
+      <div className={`${shell} flex h-14 items-center gap-3 lg:gap-5`}>
         <Link to="/safari-store" className="store-display shrink-0 text-lg tracking-tight">
           Safari Store
         </Link>
-        <nav className="hidden items-center gap-5 lg:flex" aria-label="Store sections">
+        <nav className="hidden items-center gap-4 lg:flex xl:gap-5" aria-label="Store sections">
           <Link
             to="/safari-store/collections"
             className={`label-caps border-b pb-0.5 ${
@@ -65,7 +66,7 @@ export function StoreNav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <form onSubmit={onSearch} className="hidden md:flex">
+          <form onSubmit={onSearch} className="hidden xl:flex">
             <label htmlFor="store-nav-search" className="sr-only">
               Search the store
             </label>
@@ -84,7 +85,7 @@ export function StoreNav() {
           </form>
           <Link
             to="/safari-store/search"
-            className="grid size-9 place-items-center md:hidden"
+            className="grid size-9 place-items-center xl:hidden"
             aria-label="Search the store"
           >
             <Search className="size-4" strokeWidth={1.5} />

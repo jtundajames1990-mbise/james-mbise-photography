@@ -16,7 +16,7 @@ export function StoreCollections() {
   usePageMeta({
     title: "Collections — Safari Store — James Mbise",
     description:
-      "Safari clothing, field gear, wildlife photography T-shirts, mugs, bottles and exclusive gift sets from the Safari Store by James Mbise.",
+      "Safari clothing, field gear, batik-inspired textiles, wildlife photography T-shirts, mugs, bottles and exclusive gift sets from the Safari Store by James Mbise.",
     path: "/safari-store/collections",
     image: "/photos/store/store-hero.jpg",
   });
@@ -42,9 +42,9 @@ export function StoreCollections() {
         <p className="label-caps text-muted-foreground">Safari Store</p>
         <h1 className="font-display type-page mt-3">Collections</h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-foreground/80">
-          Six collections covering what actually travels well in Tanzania — field
-          clothing, camera carry, and merchandise printed with James&rsquo;s own
-          wildlife photography.
+          Seven collections covering what actually travels well in Tanzania — field
+          clothing, camera carry, batik-inspired textiles, and merchandise printed with
+          James&rsquo;s own wildlife photography.
         </p>
       </header>
 

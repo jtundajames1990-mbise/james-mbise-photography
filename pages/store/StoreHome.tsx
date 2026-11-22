@@ -20,7 +20,7 @@ export function StoreHome() {
   usePageMeta({
     title: "Safari Store — Take the Wild With You — James Mbise",
     description:
-      "Safari clothing, field gear and merchandise printed with original Tanzanian wildlife photography by James Mbise. Shop the Safari Store.",
+      "Safari clothing, field gear, batik-inspired textiles and merchandise printed with original Tanzanian wildlife photography by James Mbise. Shop the Safari Store.",
     path: "/safari-store",
     image: "/photos/store/store-hero.jpg",
   });
@@ -58,8 +58,9 @@ export function StoreHome() {
             With You.
           </h1>
           <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/85 sm:text-lg">
-            Discover safari essentials, adventure clothing, and exclusive
-            merchandise featuring original wildlife photography by James Mbise.
+            Discover safari essentials, adventure clothing, batik-inspired textiles
+            and exclusive merchandise featuring original wildlife photography by
+            James Mbise.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
@@ -85,7 +86,7 @@ export function StoreHome() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="label-caps text-muted-foreground">Featured collections</p>
-            <h2 className="font-display type-section mt-2">Built for the bush.</h2>
+            <h2 className="font-display type-section mt-2">Field kit and studio cloth.</h2>
           </div>
           <Link
             to="/safari-store/collections"

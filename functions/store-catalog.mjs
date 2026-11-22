@@ -40,6 +40,15 @@ export const STORE_CATEGORIES = [
     blurb: 'Limited gift sets and paired editions made to travel well.',
     image: '/photos/store/category-gifts.jpg',
   },
+  {
+    key: 'batiki',
+    name: 'African Batiki',
+    blurb: 'Batik-inspired shirts, wrap pieces and home textiles in indigo, ochre and clay.',
+    image: '/photos/store/category-batiki.jpg',
+    banner: '/photos/store/category-batiki-banner.jpg',
+    story:
+      'Pattern has always travelled in East Africa — stamped, painted and dyed onto cloth, then worn as a record of place. This collection gathers batik-inspired shirts, wrap pieces and textiles in indigo, ochre and clay, cut for everyday wear. Every listing names its process: some pieces are hand-dyed wax-resist cotton, others are machine-printed.',
+  },
 ];
 
 const sizeGroup = (stocks, xlDelta = 0) => ({
@@ -68,6 +77,12 @@ const designGroup = (options) => ({
   options: options.map(([id, label, stock]) => ({ id, label, priceDelta: 0, stock })),
 });
 
+const colourwayGroup = (options) => ({
+  id: 'colour',
+  label: 'Colourway',
+  options: options.map(([id, label, stock]) => ({ id, label, priceDelta: 0, stock })),
+});
+
 const base = {
   compare_at_tzs: null,
   variants: [],
@@ -77,6 +92,12 @@ const base = {
   design_id: null,
   created_at: '2026-11-18T08:00:00.000Z',
   updated_at: '2026-11-18T08:00:00.000Z',
+};
+
+const batikiBase = {
+  ...base,
+  created_at: '2026-11-22T08:00:00.000Z',
+  updated_at: '2026-11-22T08:00:00.000Z',
 };
 
 export const DEMO_PRODUCTS = [
@@ -432,6 +453,173 @@ export const DEMO_PRODUCTS = [
     variants: [],
     stock: 3,
     sku: 'JM-GF-002',
+  },
+  {
+    ...batikiBase,
+    slug: 'kanga-batik-shirt',
+    name: 'Kanga Batik Shirt',
+    category: 'batiki',
+    summary: 'Boxy camp-collar shirt in screen-printed indigo cotton.',
+    description:
+      'A short-sleeve camp-collar shirt cut boxy through the body and finished with horn buttons. The indigo cloth carries an ochre and cream pattern adapted from wax-resist batik, screen-printed onto mid-weight cotton — printed, not hand-dyed. Design preview shown; garment photography will replace it once stock is produced.',
+    price_tzs: 95000,
+    image: '/photos/store/batik-kanga-shirt.jpg',
+    gallery: ['/photos/store/batik-kanga-shirt.jpg'],
+    variants: [sizeGroup([6, 9, 7, 2]), colourwayGroup([['indigo', 'Indigo', 11], ['ochre', 'Ochre', 7]])],
+    stock: 0,
+    sku: 'JM-BK-001',
+    featured: true,
+  },
+  {
+    ...batikiBase,
+    slug: 'zamani-wrap-dress',
+    name: 'Zamani Wrap Dress',
+    category: 'batiki',
+    summary: 'Midi wrap dress in digitally printed indigo viscose.',
+    description:
+      'A true wrap dress with a narrow tie waist, softly gathered skirt and three-quarter sleeves. The pattern is adapted from a hand-dyed batik panel and digitally printed onto viscose so it drapes without weight; the dress is machine-printed, not hand-dyed.',
+    price_tzs: 175000,
+    compare_at_tzs: 195000,
+    image: '/photos/store/batik-zamani-dress.jpg',
+    gallery: ['/photos/store/batik-zamani-dress.jpg'],
+    variants: [
+      {
+        id: 'size',
+        label: 'Size',
+        options: [
+          { id: 'xs', label: 'XS', priceDelta: 0, stock: 3 },
+          { id: 's', label: 'S', priceDelta: 0, stock: 5 },
+          { id: 'm', label: 'M', priceDelta: 0, stock: 6 },
+          { id: 'l', label: 'L', priceDelta: 0, stock: 4 },
+          { id: 'xl', label: 'XL', priceDelta: 0, stock: 2 },
+        ],
+      },
+      colourwayGroup([['indigo', 'Indigo', 12], ['clay', 'Clay', 6]]),
+    ],
+    stock: 0,
+    sku: 'JM-BK-002',
+    featured: true,
+  },
+  {
+    ...batikiBase,
+    slug: 'pemba-wrap-skirt',
+    name: 'Pemba Wrap Skirt',
+    category: 'batiki',
+    summary: 'A-line wrap skirt in screen-printed cotton.',
+    description:
+      'A midi wrap skirt with a wide self-tie waist and a deep overlap that stays closed in wind. Screen-printed mid-weight cotton in indigo with cream and ochre leaf motifs; the print is machine-applied, and the cloth softens with each wash.',
+    price_tzs: 88000,
+    image: '/photos/store/batik-pemba-skirt.jpg',
+    gallery: ['/photos/store/batik-pemba-skirt.jpg'],
+    variants: [
+      {
+        id: 'size',
+        label: 'Size',
+        options: [
+          { id: 's-m', label: 'S/M', priceDelta: 0, stock: 5 },
+          { id: 'l-xl', label: 'L/XL', priceDelta: 0, stock: 3 },
+        ],
+      },
+      colourwayGroup([['indigo', 'Indigo', 9], ['natural', 'Natural', 4]]),
+    ],
+    stock: 0,
+    sku: 'JM-BK-003',
+  },
+  {
+    ...batikiBase,
+    slug: 'mwanzo-batik-panel',
+    name: 'Mwanzo Batik Panel',
+    category: 'batiki',
+    summary: 'Hand-dyed wax-resist cotton panel, two metres.',
+    description:
+      'A two-metre length of hand-dyed cotton, worked in the wax-resist batik tradition: wax is drawn by hand, the cloth dyed in indigo, and the wax boiled out to leave the pattern. Each panel carries its own crackle lines and slight irregularity, so no two are identical. Wash cold by hand.',
+    price_tzs: 135000,
+    image: '/photos/store/batik-mwanzo-panel.jpg',
+    gallery: ['/photos/store/batik-mwanzo-panel.jpg'],
+    variants: [colourwayGroup([['indigo-rust', 'Indigo & rust', 4], ['indigo-ochre', 'Indigo & ochre', 0]])],
+    stock: 0,
+    sku: 'JM-BK-004',
+    featured: true,
+  },
+  {
+    ...batikiBase,
+    slug: 'bahari-silk-scarf',
+    name: 'Bahari Silk Scarf',
+    category: 'batiki',
+    summary: '90 cm silk-twill scarf with an Indian Ocean pattern.',
+    description:
+      'A 90 cm square in silk twill with a hand-rolled hem. The wave-and-sun pattern draws on East African batik motifs and is digitally printed in small batches; the scarf is printed, not hand-dyed.',
+    price_tzs: 62000,
+    image: '/photos/store/batik-bahari-scarf.jpg',
+    gallery: ['/photos/store/batik-bahari-scarf.jpg'],
+    variants: [colourwayGroup([['indigo', 'Indigo', 8], ['sunset', 'Sunset', 0]])],
+    stock: 0,
+    sku: 'JM-BK-005',
+  },
+  {
+    ...batikiBase,
+    slug: 'tembo-canvas-tote',
+    name: 'Tembo Canvas Tote',
+    category: 'batiki',
+    summary: 'Heavy canvas tote with a printed batik elephant.',
+    description:
+      'A structured everyday tote in undyed heavy canvas with a leather base and handles. The indigo bands and stylised elephant are screen-printed — a contemporary graphic nod to batik, not a hand-dyed textile.',
+    price_tzs: 78000,
+    image: '/photos/store/batik-tembo-tote.jpg',
+    gallery: ['/photos/store/batik-tembo-tote.jpg'],
+    variants: [colourwayGroup([['natural', 'Natural', 6], ['indigo', 'Indigo', 4]])],
+    stock: 0,
+    sku: 'JM-BK-006',
+  },
+  {
+    ...batikiBase,
+    slug: 'zanzibar-cushion-cover',
+    name: 'Zanzibar Cushion Cover',
+    category: 'batiki',
+    summary: 'Indigo cotton cushion cover with a coastal batik pattern.',
+    description:
+      'A 45 cm cushion cover in mid-weight cotton, screen-printed with indigo bands and ochre frangipani. Concealed zip and a plain cotton back; insert not included. Machine-printed — the hand-dyed panels in this collection are listed separately.',
+    price_tzs: 48000,
+    image: '/photos/store/batik-zanzibar-cushion.jpg',
+    gallery: ['/photos/store/batik-zanzibar-cushion.jpg'],
+    variants: [
+      {
+        id: 'size',
+        label: 'Size',
+        options: [
+          { id: '45', label: '45 cm', priceDelta: 0, stock: 9 },
+          { id: '50', label: '50 cm', priceDelta: 8000, stock: 0 },
+        ],
+      },
+      colourwayGroup([['indigo', 'Indigo', 9], ['ochre', 'Ochre', 5]]),
+    ],
+    stock: 0,
+    sku: 'JM-BK-007',
+  },
+  {
+    ...batikiBase,
+    slug: 'batik-bucket-hat',
+    name: 'Batik Bucket Hat',
+    category: 'batiki',
+    summary: 'Cotton bucket hat with a printed batik band.',
+    description:
+      'A soft, packable bucket hat in indigo cotton with a screen-printed ochre band of diamonds and dots. Machine-printed, with a cotton sweatband and a brim that holds its shape in a camera bag.',
+    price_tzs: 45000,
+    image: '/photos/store/batik-bucket-hat.jpg',
+    gallery: ['/photos/store/batik-bucket-hat.jpg'],
+    variants: [
+      {
+        id: 'size',
+        label: 'Size',
+        options: [
+          { id: 's-m', label: 'S/M', priceDelta: 0, stock: 7 },
+          { id: 'l-xl', label: 'L/XL', priceDelta: 0, stock: 2 },
+        ],
+      },
+      colourwayGroup([['indigo', 'Indigo', 8], ['natural', 'Natural', 3]]),
+    ],
+    stock: 0,
+    sku: 'JM-BK-008',
   },
 ];
 
