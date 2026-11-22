@@ -18,7 +18,7 @@ CREATE TABLE app.security_events (
   created_at timestamptz NOT NULL
 );
 
-CREATE INDEX security_events_created_at_idx ON app.security_events (created_at DESC);
+CREATE INDEX security_events_created_at_idx ON app.security_events (created_at);
 CREATE INDEX security_events_kind_idx ON app.security_events (kind);
 
 -- One row per blocked network (hash of the address). Blocks always expire.
@@ -39,9 +39,10 @@ CREATE TABLE app.security_limiter (
   attempt_count integer NOT NULL
 );
 
--- Single-row configuration edited from the studio Security tab.
+-- Single-row configuration edited from the studio Security tab. The row is
+-- created on the first save; until then the Function serves its safe defaults.
 CREATE TABLE app.security_settings (
-  id integer PRIMARY KEY CHECK (id = 1),
+  id integer PRIMARY KEY,
   overlay_enabled boolean NOT NULL DEFAULT false,
   overlay_text text NOT NULL DEFAULT '© James Mbise Photography',
   overlay_opacity integer NOT NULL DEFAULT 16,
@@ -49,7 +50,3 @@ CREATE TABLE app.security_settings (
   log_retention_days integer NOT NULL DEFAULT 30,
   updated_at timestamptz NOT NULL
 );
-
-INSERT INTO app.security_settings (id, updated_at)
-VALUES (1, now())
-ON CONFLICT (id) DO NOTHING;
