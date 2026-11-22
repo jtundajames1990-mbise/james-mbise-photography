@@ -10,3 +10,7 @@ dist/
 *.qoder.site
 npm-debug.log*
 vibe_images/
+.firebase/
+.firestore-import/
+service-account*.json
+*-firebase-adminsdk-*.json

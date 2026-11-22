@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Browser clients never read or write Firestore directly. The site Function
+// authenticates with a service account, which bypasses these rules, and applies
+// the studio's own authorisation before every access. Keep this closed: a public
+// rule here would expose orders, chat and studio recovery data without any of
+// the server-side checks.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

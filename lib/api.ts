@@ -1,3 +1,5 @@
+import { firebaseIdToken } from "@/lib/firebase";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -44,6 +46,11 @@ const MESSAGES: Record<string, string> = {
   access_blocked: "This network has been temporarily blocked after unusual activity. Write to the studio if you need access.",
   security_unavailable: "Security settings could not be saved because the security database has not been set up yet.",
   invalid_block_target: "Block private or local network addresses (for example 10.x or 192.168.x) so ordinary visitors are never cut off.",
+  invalid_token: "Your sign-in has expired. Please sign in again.",
+  email_unverified: "Verify your email address first, then try again.",
+  auth_unavailable: "Sign-in is temporarily unavailable. Please try again.",
+  auth_configuration: "Sign-in is not configured correctly. Please contact the studio.",
+  customer_unavailable: "Your account could not be loaded. Please try again.",
 };
 
 export async function requestJson(
@@ -110,6 +117,46 @@ export function studioPost(path: string, payload: unknown) {
       "Content-Type": "application/json",
       "x-studio-request": "1",
     },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function studioAuthedPost(path: string, payload: unknown, token: string) {
+  return requestJson(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-studio-request": "1",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+async function authedRequest(path: string, init: RequestInit = {}) {
+  const token = await firebaseIdToken();
+  if (!token) throw new ApiError(MESSAGES.invalid_token, "invalid_token", 401);
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  return requestJson(path, { ...init, headers });
+}
+
+export function authRequestJson(path: string, init: RequestInit = {}) {
+  return authedRequest(path, init);
+}
+
+export function authPostJson(path: string, payload: unknown) {
+  return authedRequest(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function authPatchJson(path: string, payload: unknown) {
+  return authedRequest(path, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 }

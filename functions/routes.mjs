@@ -4,9 +4,10 @@
 // used to gate first-time studio setup and password reset.
 import { storeApplication } from './store.mjs';
 import { studioApplication } from './studio-auth.mjs';
+import { customerApplication } from './customer-auth.mjs';
 import { securityApplication } from './security.mjs';
 
-export function application({ db, requireUser, BackendError }) {
+export function application({ db, requireUser, verifyIdToken, BackendError, backend = 'sites', health = null }) {
   const uuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
   const fail = (code, status) => { throw new BackendError(code, status); };
   const rows = (result) => { if (result.error) fail(result.error.code, result.error.status); return result.data; };
@@ -88,7 +89,8 @@ export function application({ db, requireUser, BackendError }) {
     return result.data;
   };
 
-  const studio = studioApplication({ db, requireUser, fail, rows: studioRows, now, input });
+  const studio = studioApplication({ db, requireUser, verifyIdToken, fail, rows: studioRows, now, input });
+  const customer = customerApplication({ db, verifyIdToken, fail, rows, now, input });
 
   async function requireAdmin(ctx) {
     const { account } = await studio.requireAccount(ctx);
@@ -249,7 +251,9 @@ export function application({ db, requireUser, BackendError }) {
     if (!match) fail('not_found', 404);
     const path = match[1] || '/';
 
-    if (path === '/api/health' && request.method === 'GET') return Response.json({ ok: true });
+    if (path === '/api/health' && request.method === 'GET') {
+      return Response.json({ ok: true, backend, ...(health ? health() : {}) });
+    }
 
     // ---- request protection: rate limits, blocks, suspicious-activity log --
     const blocked = await security.inspect(ctx, path);
@@ -512,6 +516,10 @@ export function application({ db, requireUser, BackendError }) {
     // ---- studio account ----------------------------------------------------
     const studioResponse = await studio(ctx, path);
     if (studioResponse) return studioResponse;
+
+    // ---- customer account --------------------------------------------------
+    const customerResponse = await customer(ctx, path);
+    if (customerResponse) return customerResponse;
 
     // ---- security settings, dashboard and blocks --------------------------
     const securityResponse = await security.routes(ctx, path);

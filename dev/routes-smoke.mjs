@@ -88,9 +88,56 @@ class FakeDb {
   from(name) { return new Query(this, name); }
 }
 
-const db = new FakeDb();
+const useFirestore = process.env.SMOKE_DB === "firestore";
+let firestoreHarness = null;
+let db;
+if (useFirestore) {
+  const [{ createFirestoreDb }, { startFakeFirestore }] = await Promise.all([
+    import("../functions/firestore.mjs"),
+    import("./fake-firestore.mjs"),
+  ]);
+  firestoreHarness = await startFakeFirestore({ projectId: "test-project" });
+  db = createFirestoreDb({
+    projectId: "test-project",
+    accessToken: "test-token",
+    baseUrl: firestoreHarness.baseUrl,
+  });
+} else {
+  db = new FakeDb();
+}
 const requireUser = () => ({ id: "owner-1", name: "James Mbise", picture: "" });
-const handle = application({ db, requireUser, BackendError });
+
+// The real Function verifies Firebase ID tokens against Identity Toolkit. The
+// smoke test injects an equivalent verifier and uses opaque test tokens so no
+// Firebase credentials or network access are needed.
+const identities = new Map();
+function issueToken(identity) {
+  const token = `test.${crypto.randomUUID()}.${"x".repeat(120)}`;
+  identities.set(token, identity);
+  return token;
+}
+const verifyIdToken = async (token) => identities.get(token) || null;
+
+const handle = application({
+  db,
+  requireUser,
+  verifyIdToken,
+  BackendError,
+  backend: useFirestore ? "firestore" : "sites",
+});
+
+async function tableRows(name) {
+  if (!useFirestore) return db.table(name);
+  const result = await db.from(name).select("*").limit(5000);
+  if (result.error) throw new Error(`${name}: ${result.error.code}/${result.error.status}`);
+  return result.data;
+}
+async function seedRows(name, records) {
+  if (!useFirestore) return db.add(name, records);
+  const result = await db.from(name).insert(records);
+  if (result.error) throw new Error(`${name}: ${result.error.code}/${result.error.status}`);
+  return result.data;
+}
 
 let sessionCookie = "";
 
@@ -154,7 +201,7 @@ const visitorKey = crypto.randomUUID();
 const orderKey = crypto.randomUUID();
 
 const health = await call("GET", "/api/health");
-expect("health", health.status === 200 && health.data.ok === true);
+expect("health", health.status === 200 && health.data.ok === true && health.data.backend === (useFirestore ? "firestore" : "sites"));
 
 const order = await call("POST", "/api/orders", {
   key: orderKey,
@@ -180,9 +227,12 @@ const retry = await call("POST", "/api/orders", {
   items: [{ slug: "atlas", size: "M", frame: "black", qty: 2 }],
 });
 expect("order retry is idempotent", retry.status === 200 && retry.data.number === order.data.number);
-expect("one order row", db.table("orders").length === 1);
-expect("contact captured from checkout", db.table("contacts").some((c) => c.email === "amina@example.com" && c.marketing_opt_in === true));
-expect("order alert recorded", db.table("notifications").some((n) => n.kind === "order"));
+const orderRows = await tableRows("orders");
+const contactRows = await tableRows("contacts");
+const notificationRows = await tableRows("notifications");
+expect("one order row", orderRows.length === 1);
+expect("contact captured from checkout", contactRows.some((c) => c.email === "amina@example.com" && c.marketing_opt_in === true));
+expect("order alert recorded", notificationRows.some((n) => n.kind === "order"));
 
 const badOrder = await call("POST", "/api/orders", { key: "nope", name: "", email: "x", items: [] });
 expect("invalid order rejected", badOrder.status === 400);
@@ -195,7 +245,8 @@ const inquiry = await call("POST", "/api/contact", {
   message: "Do you have the 600mm free next month?",
   newsletter: true,
 });
-expect("contact inquiry saved", inquiry.status === 201 && db.table("contacts").some((c) => c.email === "baraka@example.com" && c.topic === "Camera rental"));
+const inquiryContacts = await tableRows("contacts");
+expect("contact inquiry saved", inquiry.status === 201 && inquiryContacts.some((c) => c.email === "baraka@example.com" && c.topic === "Camera rental"));
 
 const chat = await call("POST", "/api/chat", {
   visitorKey,
@@ -219,20 +270,33 @@ expect("desk routes closed without a session", unauthorized.status === 401 && un
 const setupStart = await call("POST", "/api/studio/setup/start", {});
 expect("setup issues a one-time key", setupStart.status === 200 && /^[A-Z2-7]{32}$/.test(setupStart.data.secret || ""), JSON.stringify(setupStart.data));
 const totpSecret = setupStart.data.secret;
-
-const weakSetup = await call("POST", "/api/studio/setup/complete", {
-  email: "hello@jamesmbise.photo", password: "too-short", secret: totpSecret, code: totpNow(totpSecret),
+const studioToken = issueToken({
+  uid: "studio-1",
+  email: "hello@jamesmbise.photo",
+  emailVerified: true,
+  name: "James Mbise",
 });
-expect("setup rejects short passwords", weakSetup.status === 400);
+const studioUnverifiedToken = issueToken({
+  uid: "studio-1",
+  email: "hello@jamesmbise.photo",
+  emailVerified: false,
+  name: "James Mbise",
+});
+const studioAuth = { Authorization: `Bearer ${studioToken}` };
+
+const missingTokenSetup = await call("POST", "/api/studio/setup/complete", {
+  secret: totpSecret, code: totpNow(totpSecret),
+});
+expect("setup requires a Firebase ID token", missingTokenSetup.status === 401 && missingTokenSetup.data.error === "invalid_token", JSON.stringify(missingTokenSetup.data));
 
 const badSetupCode = await call("POST", "/api/studio/setup/complete", {
-  email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", secret: totpSecret, code: "000000",
-});
+  secret: totpSecret, code: "000000",
+}, studioAuth);
 expect("setup verifies the authenticator code", badSetupCode.status === 401 && badSetupCode.data.error === "invalid_code");
 
 const setupDone = await call("POST", "/api/studio/setup/complete", {
-  email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", secret: totpSecret, code: totpNow(totpSecret),
-});
+  secret: totpSecret, code: totpNow(totpSecret),
+}, studioAuth);
 expect(
   "setup signs in and returns recovery codes",
   setupDone.status === 201 && setupDone.data.recoveryCodes?.length === 8 && sessionCookie.startsWith("studio_session="),
@@ -398,7 +462,7 @@ expect(
   JSON.stringify(storeOrder.data.order),
 );
 expect("store order awaits payment", storeOrder.data.order.status === "awaiting_payment" && storeOrder.data.order.paymentStatus === "pending");
-expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && db.table("store_products").length === 0);
+expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && (await tableRows("store_products")).length === 0);
 
 const storeRetry = await call("POST", "/api/store/orders", {
   key: storeKey,
@@ -450,7 +514,8 @@ expect("order lookup rejects wrong email", lookupWrong.status === 404);
 const noConsent = await call("POST", "/api/store/newsletter", { email: "news@example.com" });
 expect("newsletter requires consent", noConsent.status === 400);
 const newsletter = await call("POST", "/api/store/newsletter", { email: "news@example.com", name: "News Test", consent: true });
-expect("newsletter saves opted-in contact", newsletter.status === 201 && db.table("contacts").some((c) => c.email === "news@example.com" && c.marketing_opt_in === true));
+const newsletterContacts = await tableRows("contacts");
+expect("newsletter saves opted-in contact", newsletter.status === 201 && newsletterContacts.some((c) => c.email === "news@example.com" && c.marketing_opt_in === true));
 
 const storeInquiry = await call("POST", "/api/store/inquiries", {
   name: "Inquiry Test",
@@ -497,11 +562,13 @@ expect("admin product patched", patchedProduct.status === 200 && patchedProduct.
 
 const paidOrder = await call("PATCH", `/api/admin/store/orders/${storeOrderId}`, { paymentStatus: "paid", status: "paid", paymentReference: "TEST-REF-1" });
 expect("payment confirmation allocates stock", paidOrder.status === 200 && paidOrder.data.order.paymentStatus === "paid" && paidOrder.data.order.status === "processing" && paidOrder.data.order.stockCommitted === true, JSON.stringify(paidOrder.data).slice(0, 200));
-expect("demo items are not decremented without live rows", db.table("store_products").find((p) => p.slug === "smoke-store-shirt")?.variants?.[0]?.options?.[0]?.stock === 5);
+const demoStockRows = await tableRows("store_products");
+expect("demo items are not decremented without live rows", demoStockRows.find((p) => p.slug === "smoke-store-shirt")?.variants?.[0]?.options?.[0]?.stock === 5);
 
 const discountAfterPay = await call("POST", "/api/store/discounts/validate", { code: "SMOKE10", subtotal: 100000 });
 expect("discount still valid after paid use", discountAfterPay.status === 200);
-expect("discount use counted", db.table("store_discounts")[0].uses === 1);
+const discountRows = await tableRows("store_discounts");
+expect("discount use counted", discountRows[0].uses === 1);
 
 const cancelOrder = await call("PATCH", `/api/admin/store/orders/${storeOrderId}`, { status: "cancelled" });
 expect("cancellation releases committed stock", cancelOrder.status === 200 && cancelOrder.data.order.stockCommitted === false && cancelOrder.data.order.status === "cancelled");
@@ -529,10 +596,12 @@ const inquiries = await call("GET", "/api/admin/store/inquiries");
 expect("store inquiries listed", inquiries.status === 200 && inquiries.data.inquiries.some((i) => i.email === "inquiry@example.com"));
 
 const deletedProduct = await call("DELETE", `/api/admin/store/products/${productId}`);
-expect("admin product deleted", deletedProduct.status === 200 && db.table("store_products").length === 0);
+const productsAfterDelete = await tableRows("store_products");
+expect("admin product deleted", deletedProduct.status === 200 && productsAfterDelete.length === 0);
 
 const imported = await call("POST", "/api/admin/store/products/import-demo");
-expect("demo catalogue imported", imported.status === 201 && imported.data.created >= 18 && db.table("store_products").length >= 18);
+const importedProducts = await tableRows("store_products");
+expect("demo catalogue imported", imported.status === 201 && imported.data.created >= 18 && importedProducts.length >= 18);
 const importedList = await call("GET", "/api/store/products?limit=48");
 expect("imported demo products are clearly marked", importedList.data.catalogue === "live" && importedList.data.products.every((p) => p.demo === true));
 
@@ -542,41 +611,127 @@ expect("sign out clears the session", logout.status === 200 && sessionCookie ===
 const closedAfterLogout = await call("GET", "/api/admin/store/summary");
 expect("desk closed after sign out", closedAfterLogout.status === 401, JSON.stringify(closedAfterLogout.data));
 
-const wrongPassword = await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "not-the-password", code: totpNow(totpSecret) });
-expect("sign-in rejects a wrong password", wrongPassword.status === 401 && wrongPassword.data.error === "invalid_credentials");
+const invalidTokenLogin = await call("POST", "/api/studio/login", { code: totpNow(totpSecret) }, {
+  Authorization: `Bearer ${"y".repeat(140)}`,
+});
+expect("sign-in rejects an unknown Firebase token", invalidTokenLogin.status === 401 && invalidTokenLogin.data.error === "invalid_token");
 
-const wrongCode = await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "smoke-test-studio-password", code: "000000" });
+const unverifiedLogin = await call("POST", "/api/studio/login", { code: totpNow(totpSecret) }, {
+  Authorization: `Bearer ${studioUnverifiedToken}`,
+});
+expect("unverified Firebase email cannot open the desk", unverifiedLogin.status === 403 && unverifiedLogin.data.error === "email_unverified", JSON.stringify(unverifiedLogin.data));
+
+const wrongCode = await call("POST", "/api/studio/login", { code: "000000" }, studioAuth);
 expect("sign-in requires the second factor", wrongCode.status === 401 && wrongCode.data.error === "invalid_code");
 
-const login = await call("POST", "/api/studio/login", {
-  email: "hello@jamesmbise.photo",
-  password: "smoke-test-studio-password",
-  code: totpNow(totpSecret),
-});
-expect("sign-in with password and authenticator code", login.status === 200 && sessionCookie.startsWith("studio_session="), JSON.stringify(login.data));
+const login = await call("POST", "/api/studio/login", { code: totpNow(totpSecret) }, studioAuth);
+expect("sign-in with a verified Firebase identity and authenticator code", login.status === 200 && sessionCookie.startsWith("studio_session="), JSON.stringify(login.data));
 
 const storeAfterLogin = await call("GET", "/api/admin/store/summary");
 expect("studio account manages the Safari Store", storeAfterLogin.status === 200 && storeAfterLogin.data.counts.orders === 1, JSON.stringify(storeAfterLogin.data).slice(0, 200));
 
-const recoveryLogin = await call("POST", "/api/studio/login", {
-  email: "hello@jamesmbise.photo",
-  password: "smoke-test-studio-password",
-  code: recoveryCodes[0],
-});
+const recoveryLogin = await call("POST", "/api/studio/login", { code: recoveryCodes[0] }, studioAuth);
 expect("recovery code signs in and is spent", recoveryLogin.status === 200 && recoveryLogin.data.recoveryCodesLeft === 7, JSON.stringify(recoveryLogin.data));
 
-const reusedRecovery = await call("POST", "/api/studio/login", {
-  email: "hello@jamesmbise.photo",
-  password: "smoke-test-studio-password",
-  code: recoveryCodes[0],
-});
+const reusedRecovery = await call("POST", "/api/studio/login", { code: recoveryCodes[0] }, studioAuth);
 expect("spent recovery code cannot be used twice", reusedRecovery.status === 401 && reusedRecovery.data.error === "invalid_code");
+
+const passwordChanged = await call("POST", "/api/studio/password-changed", {});
+expect("password change revokes the other desk sessions", passwordChanged.status === 200 && passwordChanged.data.ok === true);
+
+const legacyReset = await call("POST", "/api/studio/reset", { email: "hello@jamesmbise.photo" });
+expect("legacy password reset route is gone", legacyReset.status === 404 && legacyReset.data.error === "not_found");
+const legacyPassword = await call("POST", "/api/studio/password", { currentPassword: "x" });
+expect("legacy password change route is gone", legacyPassword.status === 404 && legacyPassword.data.error === "not_found");
 
 const guessBurst = [];
 for (let index = 0; index < 9; index += 1) {
-  guessBurst.push(await call("POST", "/api/studio/login", { email: "hello@jamesmbise.photo", password: "guess", code: "123456" }));
+  guessBurst.push(await call("POST", "/api/studio/login", { code: "123456" }, studioAuth));
 }
 expect("sign-in attempts are rate limited", guessBurst.some((result) => result.status === 429), guessBurst.map((result) => result.status).join(","));
+
+// ---- customer accounts -----------------------------------------------------
+const customerToken = issueToken({
+  uid: "customer-1",
+  email: "store@example.com",
+  emailVerified: true,
+  name: "Amina Store",
+});
+const customerUnverifiedToken = issueToken({
+  uid: "customer-2",
+  email: "store@example.com",
+  emailVerified: false,
+  name: "Amina Store",
+});
+const printCustomerToken = issueToken({
+  uid: "customer-3",
+  email: "amina@example.com",
+  emailVerified: true,
+  name: "Amina Test",
+});
+const customerAuth = { Authorization: `Bearer ${customerToken}` };
+
+const anonymousCustomer = await call("GET", "/api/customer/account");
+expect("customer account requires a Firebase token", anonymousCustomer.status === 401 && anonymousCustomer.data.error === "invalid_token");
+
+const unknownCustomerToken = await call("GET", "/api/customer/account", undefined, {
+  Authorization: `Bearer ${"z".repeat(140)}`,
+});
+expect("customer account rejects an unknown Firebase token", unknownCustomerToken.status === 401 && unknownCustomerToken.data.error === "invalid_token");
+
+const customerSession = await call("POST", "/api/customer/session", {
+  name: "Amina Store",
+  phone: "+255 700 111 222",
+  marketingOptIn: true,
+}, customerAuth);
+expect(
+  "customer session creates the account",
+  customerSession.status === 200 &&
+    customerSession.data.customer?.email === "store@example.com" &&
+    customerSession.data.customer?.name === "Amina Store" &&
+    customerSession.data.customer?.emailVerified === true,
+  JSON.stringify(customerSession.data),
+);
+
+const customerRows = await tableRows("customers");
+expect(
+  "customer row is keyed by Firebase uid",
+  customerRows.some((row) => row.id === "customer-1" && row.email === "store@example.com" && row.marketing_opt_in === true),
+  JSON.stringify(customerRows),
+);
+
+const customerProfile = await call("PATCH", "/api/customer/profile", {
+  name: "Amina Store",
+  phone: "+255 755 222 333",
+}, customerAuth);
+expect("customer profile update", customerProfile.status === 200 && customerProfile.data.customer?.phone === "+255 755 222 333", JSON.stringify(customerProfile.data));
+
+const customerOrders = await call("GET", "/api/customer/orders", undefined, customerAuth);
+expect(
+  "customer sees the Safari Store order",
+  customerOrders.status === 200 &&
+    customerOrders.data.testMode === true &&
+    customerOrders.data.orders?.some((entry) => entry.kind === "store" && entry.number === storeOrder.data.order.number && entry.testMode === true),
+  JSON.stringify(customerOrders.data).slice(0, 300),
+);
+
+const unverifiedOrders = await call("GET", "/api/customer/orders", undefined, {
+  Authorization: `Bearer ${customerUnverifiedToken}`,
+});
+expect("unverified email cannot read order history", unverifiedOrders.status === 403 && unverifiedOrders.data.error === "email_unverified");
+
+const printCustomerOrders = await call("GET", "/api/customer/orders", undefined, {
+  Authorization: `Bearer ${printCustomerToken}`,
+});
+expect(
+  "customer sees the print order with USD totals",
+  printCustomerOrders.status === 200 &&
+    printCustomerOrders.data.orders?.some((entry) => entry.kind === "print" && entry.total === 660 && entry.currency === "USD"),
+  JSON.stringify(printCustomerOrders.data).slice(0, 300),
+);
+
+const unknownCustomerRoute = await call("GET", "/api/customer/unknown", undefined, customerAuth);
+expect("unknown customer route is closed", unknownCustomerRoute.status === 404 && unknownCustomerRoute.data.error === "not_found");
 
 // ---- security system -------------------------------------------------------
 const publicSecurity = await call("GET", "/api/site/security");
@@ -639,10 +794,11 @@ expect("private addresses cannot be blocked", privateBlock.status === 400 && pri
 
 const removedBlock = await call("POST", "/api/admin/security/blocks/remove", { id: createdBlock.data.block.id });
 const afterRemoval = await call("GET", "/api/site/security", undefined, { "x-forwarded-for": blockIp });
+const blocksAfterRemoval = await tableRows("security_blocks");
 expect(
   "block can be lifted",
-  removedBlock.status === 200 && afterRemoval.status === 200 && db.table("security_blocks").length === 0,
-  `${removedBlock.status}/${afterRemoval.status} rows=${db.table("security_blocks").length}`,
+  removedBlock.status === 200 && afterRemoval.status === 200 && blocksAfterRemoval.length === 0,
+  `${removedBlock.status}/${afterRemoval.status} rows=${blocksAfterRemoval.length}`,
 );
 
 const savedSettings = await call("POST", "/api/admin/security/settings", {
@@ -658,7 +814,7 @@ expect(
   JSON.stringify(preferences.data.watermark),
 );
 
-db.add("security_events", [{
+await seedRows("security_events", [{
   id: crypto.randomUUID(),
   kind: "rate_limited",
   route: "/api/old-route",
@@ -670,9 +826,10 @@ db.add("security_events", [{
   created_at: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
 }]);
 const prunedDashboard = await call("GET", "/api/admin/security");
+const eventsAfterPrune = await tableRows("security_events");
 expect(
   "log retention prunes old events",
-  prunedDashboard.data.summary?.pruned >= 1 && !db.table("security_events").some((row) => row.route === "/api/old-route"),
+  prunedDashboard.data.summary?.pruned >= 1 && !eventsAfterPrune.some((row) => row.route === "/api/old-route"),
   JSON.stringify(prunedDashboard.data.summary),
 );
 
@@ -723,4 +880,5 @@ expect(
 
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
+await firestoreHarness?.close();
 if (failed.length) process.exit(1);

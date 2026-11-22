@@ -1,15 +1,11 @@
-// Studio account auth: email + password (PBKDF2), mandatory TOTP two-factor,
-// one-time recovery codes and database-backed HttpOnly sessions.
-// The platform identity (requireUser) is only used to gate first-time setup and
-// password reset; every desk request is authorised by the studio session alone.
+// Studio account auth: Firebase Authentication handles the email + password,
+// while the desk still requires TOTP two-factor, one-time recovery codes and a
+// database-backed HttpOnly session. The platform identity (requireUser) is used
+// only to gate first-time setup; every desk request is authorised by the studio
+// session alone.
 
 const SESSION_COOKIE = 'studio_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const PBKDF2_ITERATIONS = 600000;
-const KEY_BITS = 256;
-const SALT_BYTES = 16;
-const MIN_PASSWORD_CHARS = 12;
-const MAX_PASSWORD_BYTES = 256;
 const RECOVERY_CODE_COUNT = 8;
 const TOTP_PERIOD_SECONDS = 30;
 const TOTP_WINDOW_STEPS = 1;
@@ -20,7 +16,6 @@ const BODY_LIMIT = 8192;
 const LIMITS = {
   login: { maxAttempts: 10, windowMs: 15 * 60 * 1000 },
   setup: { maxAttempts: 10, windowMs: 60 * 60 * 1000 },
-  reset: { maxAttempts: 8, windowMs: 60 * 60 * 1000 },
 };
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' };
@@ -28,19 +23,6 @@ const encoder = new TextEncoder();
 
 const json = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
-
-function toBase64(bytes) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-function fromBase64(text) {
-  const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
 
 function timingSafeEqual(left, right) {
   if (left.length !== right.length) return false;
@@ -52,46 +34,6 @@ function timingSafeEqual(left, right) {
 async function sha256Hex(text) {
   const digest = await crypto.subtle.digest('SHA-256', encoder.encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-async function derivePassword(password, salt, iterations) {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-    material,
-    KEY_BITS,
-  );
-  return new Uint8Array(bits);
-}
-
-async function hashPassword(password) {
-  const salt = new Uint8Array(SALT_BYTES);
-  crypto.getRandomValues(salt);
-  const derived = await derivePassword(password, salt, PBKDF2_ITERATIONS);
-  return { salt: toBase64(salt), hash: toBase64(derived), iterations: PBKDF2_ITERATIONS };
-}
-
-async function verifyPassword(password, record) {
-  if (typeof record?.password_salt !== 'string' || typeof record?.password_hash !== 'string') return false;
-  const iterations = Number.isSafeInteger(record.password_iterations) ? record.password_iterations : PBKDF2_ITERATIONS;
-  let salt;
-  try {
-    salt = fromBase64(record.password_salt);
-  } catch {
-    return false;
-  }
-  const derived = await derivePassword(password, salt, iterations);
-  return timingSafeEqual(toBase64(derived), record.password_hash);
-}
-
-const DUMMY_SALT = new Uint8Array(SALT_BYTES);
-const DUMMY_HASH = toBase64(new Uint8Array(32));
-
-// Unknown email still pays the full derivation cost so response timing cannot
-// reveal whether an account exists.
-async function verifyPasswordAgainstDummy(password) {
-  const derived = await derivePassword(password, DUMMY_SALT, PBKDF2_ITERATIONS);
-  return timingSafeEqual(toBase64(derived), DUMMY_HASH);
 }
 
 function base32Decode(input) {
@@ -178,7 +120,15 @@ function makeRecoveryCodes() {
   return codes;
 }
 
-export function studioApplication({ db, requireUser, fail, rows, now, input }) {
+function bearerToken(request) {
+  const header = request.headers.get('authorization') || '';
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  if (token.length < 100 || token.length > 4096) return null;
+  return token;
+}
+
+export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, now, input }) {
   const emailOf = (value) => {
     if (typeof value !== 'string') return null;
     const email = value.trim().toLowerCase();
@@ -186,18 +136,21 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     return email;
   };
 
-  const textOf = (value, max) => {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length > max) return null;
-    return trimmed;
-  };
-
-  const passwordOf = (value) => {
-    if (typeof value !== 'string' || [...value].length < MIN_PASSWORD_CHARS) return null;
-    if (encoder.encode(value).length > MAX_PASSWORD_BYTES) return null;
-    return value;
-  };
+  async function identityFrom(request) {
+    const token = bearerToken(request);
+    if (!token) fail('invalid_token', 401);
+    let identity;
+    try {
+      identity = await verifyIdToken(token);
+    } catch (error) {
+      if (error?.code === 'auth_configuration') fail('auth_configuration', 503);
+      fail('auth_unavailable', 503);
+    }
+    if (!identity?.uid || typeof identity.email !== 'string') fail('invalid_token', 401);
+    const email = emailOf(identity.email);
+    if (!email) fail('invalid_token', 401);
+    return { ...identity, email };
+  }
 
   const cookieFor = (request, value, maxAgeSeconds) => {
     const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
@@ -257,11 +210,6 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
   async function revokeSessionByDigest(digest) {
     rows(await db.from('studio_sessions')
       .update({ revoked_at: now() }).eq('token_digest', digest).select('token_digest'));
-  }
-
-  async function revokeAllSessions(userId) {
-    rows(await db.from('studio_sessions')
-      .update({ revoked_at: now() }).eq('user_id', userId).select('token_digest'));
   }
 
   async function firstAccount() {
@@ -422,26 +370,20 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     if (!limit.allowed) return rateLimited(limit);
     if (await firstAccount()) fail('studio_configured', 409);
 
+    const identity = await identityFrom(request);
     const body = await input(request, BODY_LIMIT);
-    const email = emailOf(body?.email);
-    const password = passwordOf(body?.password);
     const secret = typeof body?.secret === 'string' ? body.secret.toUpperCase().replace(/[=\s]/g, '') : '';
     const code = String(body?.code || '').replace(/\s+/g, '');
-    if (!email || !password) fail('invalid_input', 400);
     if (!/^[A-Z2-7]{16,64}$/.test(secret)) fail('invalid_input', 400);
     if (!(await verifyTotp(secret, code))) return json({ ok: false, error: 'invalid_code' }, 401);
 
-    const derived = await hashPassword(password);
     const codes = makeRecoveryCodes();
     const hashes = await Promise.all(codes.map((entry) => sha256Hex(normalizeRecoveryCode(entry))));
-    const id = crypto.randomUUID();
     const stamp = now();
     const inserted = rows(await db.from('studio_users').insertIfAbsent({
-      id,
-      email,
-      password_salt: derived.salt,
-      password_hash: derived.hash,
-      password_iterations: derived.iterations,
+      id: identity.uid,
+      email: identity.email,
+      firebase_uid: identity.uid,
       totp_secret: secret,
       recovery_hashes: JSON.stringify(hashes),
       platform_user_id: typeof user.id === 'string' ? user.id : null,
@@ -450,35 +392,41 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     }, { onConflict: 'email' }).select('id'));
 
     if (inserted.length !== 1) fail('studio_configured', 409);
-    const { token } = await createSession(request, id);
-    return json({ email, recoveryCodes: codes }, 201, { 'set-cookie': sessionCookieFor(request, token) });
+    const { token } = await createSession(request, identity.uid);
+    return json({
+      email: identity.email,
+      recoveryCodes: codes,
+      emailVerified: identity.emailVerified === true,
+    }, 201, { 'set-cookie': sessionCookieFor(request, token) });
   }
 
   async function login(ctx) {
     const request = ctx.request;
     guardWrite(request);
-    const body = await input(request, BODY_LIMIT);
-    const email = emailOf(body?.email);
-    const password = typeof body?.password === 'string' ? body.password : '';
-    if (!email || !password) fail('invalid_input', 400);
-
-    const limit = await consumeLimit('login', email);
+    const identity = await identityFrom(request);
+    const limit = await consumeLimit('login', identity.email);
     if (!limit.allowed) return rateLimited(limit);
+    if (!identity.emailVerified) return json({ ok: false, error: 'email_unverified' }, 403);
 
+    const body = await input(request, BODY_LIMIT);
     const found = rows(await db.from('studio_users')
-      .select('id,email,password_salt,password_hash,password_iterations,totp_secret,recovery_hashes')
-      .eq('email', email).limit(1));
-    if (found.length !== 1) {
-      await verifyPasswordAgainstDummy(password);
+      .select('id,email,firebase_uid,totp_secret,recovery_hashes')
+      .eq('email', identity.email).limit(1));
+    if (found.length !== 1) return json({ ok: false, error: 'invalid_credentials' }, 401);
+
+    const account = found[0];
+    if (account.firebase_uid && account.firebase_uid !== identity.uid) {
       return json({ ok: false, error: 'invalid_credentials' }, 401);
     }
-    const account = found[0];
-    if (!(await verifyPassword(password, account))) {
-      return json({ ok: false, error: 'invalid_credentials' }, 401);
+    if (!account.firebase_uid) {
+      rows(await db.from('studio_users')
+        .update({ firebase_uid: identity.uid, updated_at: now() })
+        .eq('id', account.id).select('id'));
     }
     if (!(await verifySecondFactor(account, body?.code))) {
       return json({ ok: false, error: 'invalid_code' }, 401);
     }
+
     const { token } = await createSession(request, account.id);
     const current = (await accountById(account.id)) || account;
     return json({
@@ -505,29 +453,12 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     });
   }
 
-  async function changePassword(ctx) {
+  async function passwordChanged(ctx) {
     const request = ctx.request;
     guardWrite(request);
-    const { account, session } = await requireAccount(ctx);
-    const body = await input(request, BODY_LIMIT);
-    const current = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
-    const next = passwordOf(body?.newPassword);
-    if (!current || !next) fail('invalid_input', 400);
-    const full = rows(await db.from('studio_users')
-      .select('id,password_salt,password_hash,password_iterations,totp_secret,recovery_hashes')
-      .eq('id', account.id).limit(1))[0];
-    if (!full) fail('login_required', 401);
-    if (!(await verifyPassword(current, full))) return json({ ok: false, error: 'invalid_credentials' }, 401);
-    if (!(await verifySecondFactor(full, body?.code))) return json({ ok: false, error: 'invalid_code' }, 401);
-    const derived = await hashPassword(next);
-    rows(await db.from('studio_users').update({
-      password_salt: derived.salt,
-      password_hash: derived.hash,
-      password_iterations: derived.iterations,
-      updated_at: now(),
-    }).eq('id', account.id).select('id'));
+    const { session } = await requireAccount(ctx);
     const sessions = rows(await db.from('studio_sessions')
-      .select('token_digest,revoked_at').eq('user_id', account.id).limit(200));
+      .select('token_digest,revoked_at').eq('user_id', session.userId).limit(200));
     for (const entry of sessions) {
       if (entry.token_digest !== session.digest && !entry.revoked_at) {
         await revokeSessionByDigest(entry.token_digest);
@@ -555,34 +486,6 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     return json({ recoveryCodes: codes });
   }
 
-  async function resetPassword(ctx) {
-    const request = ctx.request;
-    guardWrite(request);
-    const user = requireUser(ctx);
-    const body = await input(request, BODY_LIMIT);
-    const email = emailOf(body?.email);
-    const next = passwordOf(body?.newPassword);
-    if (!email || !next) fail('invalid_input', 400);
-    const limit = await consumeLimit('reset', `reset:${user.id}:${email}`);
-    if (!limit.allowed) return rateLimited(limit);
-
-    const found = rows(await db.from('studio_users')
-      .select('id,totp_secret,recovery_hashes').eq('email', email).limit(1));
-    if (found.length !== 1) return json({ ok: false, error: 'invalid_credentials' }, 401);
-    if (!(await verifySecondFactor(found[0], body?.code))) {
-      return json({ ok: false, error: 'invalid_code' }, 401);
-    }
-    const derived = await hashPassword(next);
-    rows(await db.from('studio_users').update({
-      password_salt: derived.salt,
-      password_hash: derived.hash,
-      password_iterations: derived.iterations,
-      updated_at: now(),
-    }).eq('id', found[0].id).select('id'));
-    await revokeAllSessions(found[0].id);
-    return json({ ok: true });
-  }
-
   const studio = async function studio(ctx, path) {
     const request = ctx.request;
     if (!path.startsWith('/api/studio/')) return null;
@@ -594,9 +497,8 @@ export function studioApplication({ db, requireUser, fail, rows, now, input }) {
     if (path === '/api/studio/login' && method === 'POST') return login(ctx);
     if (path === '/api/studio/logout' && method === 'POST') return logout(ctx);
     if (path === '/api/studio/account' && method === 'GET') return accountInfo(ctx);
-    if (path === '/api/studio/password' && method === 'POST') return changePassword(ctx);
+    if (path === '/api/studio/password-changed' && method === 'POST') return passwordChanged(ctx);
     if (path === '/api/studio/recovery-codes' && method === 'POST') return regenerateRecoveryCodes(ctx);
-    if (path === '/api/studio/reset' && method === 'POST') return resetPassword(ctx);
     fail('not_found', 404);
   };
   studio.requireAccount = requireAccount;

@@ -16,7 +16,8 @@
     "dev:api": "node dev/preview-api.mjs",
     "check:function": "deno check functions/index.ts",
     "images": "node scripts/protect-images.mjs",
-    "store:images": "node scripts/prepare-store-images.mjs"
+    "store:images": "node scripts/prepare-store-images.mjs",
+    "test:firestore": "node dev/firestore-adapter-test.mjs && node dev/firestore-migration-test.mjs && SMOKE_DB=firestore node dev/routes-smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

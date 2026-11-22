@@ -2,6 +2,34 @@
 
 A React, TypeScript, Vite and Tailwind frontend with a bundled Shadcn component catalog. Vite produces static files in `dist/`. Server behavior belongs in the optional Qoder Sites Function, not a Node or framework server.
 
+## Firestore database
+
+The site Function can use the Firebase project `james-mbise-photographer` as its database. The browser never contacts Firestore: every request goes through `/api/*`, and the Function authenticates with a service account. [`firestore.rules`](firestore.rules) therefore stays default-deny.
+
+1. Create the Firestore database in the Firebase console (production mode).
+2. Create a service account with the **Cloud Datastore User** role and download its JSON key.
+3. In Qoder Sites Settings → Secrets, add `FIREBASE_SERVICE_ACCOUNT` and paste the JSON key. Never commit the key to the repository.
+4. Publish a new Function version. Keep the Sites database backend allocated until the first start has copied the legacy rows.
+5. Enable Email/Password Authentication and add the site's authorized domain as described below.
+
+On the first request with the secret present, the Function copies every known table from the Sites database into Firestore. Copies are create-if-absent, and `_meta/migration` is written only when all tables were read successfully. `/api/health` reports `backend` and `migration` status. Without the secret, the same build keeps using the Sites database, so publishing it before configuration does not take the site down.
+
+Rules and indexes are declared in [`firebase.json`](firebase.json), [`firestore.rules`](firestore.rules) and [`firestore.indexes.json`](firestore.indexes.json). Deploy them with the Firebase CLI (`firebase deploy --only firestore:rules,firestore:indexes`) or paste the rules into the console. The Function's service account bypasses rules; no client access should be added.
+
+## Firebase Authentication
+
+Account creation, sign-in, email verification and password reset are handled by Firebase Authentication. The browser signs in with the public web config in [`lib/firebase.ts`](lib/firebase.ts), and the Function verifies the resulting ID token server-side before returning private data. The web API key is a public client identifier, not a server secret.
+
+1. In the Firebase console open **Authentication → Sign-in method** and enable **Email/Password**.
+2. Under **Authentication → Settings → Authorized domains**, add the published site host (for example `james-photography-8twh6hazued.qoder.website`), plus `localhost` and `127.0.0.1` for local development.
+3. Keep the default email templates, or customise the verification and password-reset emails. The sender domain does not need to be verified for Firebase's default mail.
+
+**Customers:** `/account` offers sign-up, sign-in, email verification, password reset and order history. Guest checkout is unchanged. Order history is shown only after the email is verified, and it links print orders and Safari Store orders by email address. Customer profile rows are mirrored into the `customers` collection.
+
+**Studio:** first-time setup is still gated by the Qoder owner sign-in. It creates or attaches a Firebase account for the studio email, then keeps an authenticator-app second step, recovery codes and a 12-hour HttpOnly `studio_session` cookie. A desk sign-in requires a verified Firebase email **and** a valid TOTP or recovery code; changing the password uses Firebase re-authentication and revokes the other desk sessions. Password reset emails come from Firebase.
+
+The Function uses the bundled public API key for Identity Toolkit token lookup. Set an optional Function secret `FIREBASE_WEB_API_KEY` only if the web key is rotated. No service-account key is needed for Authentication; the Firestore service account above remains required for data. Never expose a service-account key to the browser.
+
 ## Develop
 
 Use a Node version accepted by `package.json` (`^22.13.0 || >=24.0.0`). Select an installed compatible runtime and keep it selected for installation, development and build:

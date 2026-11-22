@@ -15,6 +15,7 @@ import { About } from "@/pages/About";
 import { Contact } from "@/pages/Contact";
 import { Checkout } from "@/pages/Checkout";
 import { OrderConfirmed } from "@/pages/OrderConfirmed";
+import { Account } from "@/pages/Account";
 import { Admin } from "@/pages/Admin";
 import { Journal } from "@/pages/Journal";
 import { JournalPostPage } from "@/pages/JournalPost";
@@ -108,6 +109,9 @@ function Routes() {
   } else if (clean === "/order/confirmation") {
     page = <OrderConfirmed />;
     title = "Order confirmed — James Mbise";
+  } else if (clean === "/account") {
+    page = <Account />;
+    title = "Your account — James Mbise";
   } else if (clean === "/admin") {
     page = <Admin />;
     title = "Studio desk — James Mbise";
@@ -163,6 +167,7 @@ function Routes() {
   useEffect(() => {
     const noindex =
       clean === "/admin" ||
+      clean === "/account" ||
       clean.startsWith("/invoice/") ||
       clean === "/checkout" ||
       clean === "/order/confirmation" ||

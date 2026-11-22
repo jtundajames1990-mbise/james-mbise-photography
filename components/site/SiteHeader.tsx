@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, ShoppingBag } from "lucide-react";
+import { Menu, ShoppingBag, UserRound } from "lucide-react";
 import { Link, useRouter } from "@/lib/router";
 import { useCart } from "@/lib/cart";
 import { useStoreCart } from "@/lib/store-cart";
@@ -83,16 +83,26 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <button
-          type="button"
-          onClick={openBag}
-          className="group inline-flex items-center gap-2 label-caps text-foreground"
-          aria-label={`${inStore ? "Open store bag" : "Open cart"}, ${count} ${count === 1 ? "item" : "items"}`}
-        >
-          <ShoppingBag className="size-4 transition-transform group-hover:-translate-y-0.5" strokeWidth={1.5} />
-          <span className="hidden sm:inline">Bag</span>
-          <span className="tabular-nums">[{String(count).padStart(2, "0")}]</span>
-        </button>
+        <div className="flex items-center gap-4 sm:gap-6">
+          <Link
+            to="/account"
+            className="inline-flex items-center gap-2 label-caps text-muted-foreground transition-colors hover:text-ivory"
+            aria-label="Your account"
+          >
+            <UserRound className="size-4" strokeWidth={1.5} />
+            <span className="hidden xl:inline">Account</span>
+          </Link>
+          <button
+            type="button"
+            onClick={openBag}
+            className="group inline-flex items-center gap-2 label-caps text-foreground"
+            aria-label={`${inStore ? "Open store bag" : "Open cart"}, ${count} ${count === 1 ? "item" : "items"}`}
+          >
+            <ShoppingBag className="size-4 transition-transform group-hover:-translate-y-0.5" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Bag</span>
+            <span className="tabular-nums">[{String(count).padStart(2, "0")}]</span>
+          </button>
+        </div>
       </div>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -120,6 +130,16 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/account"
+              onClick={() => setMenuOpen(false)}
+              aria-current={isActive("/account") ? "page" : undefined}
+              className={`font-display border-b border-line py-4 text-2xl transition-colors ${
+                isActive("/account") ? "text-champagne" : "text-ivory hover:text-champagne"
+              }`}
+            >
+              Account
+            </Link>
           </nav>
           <div className="mt-auto px-6 py-6">
             <p className="label-caps text-muted-foreground">Studio</p>

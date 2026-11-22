@@ -1,6 +1,7 @@
 // Local preview API: in-memory fixture data for browser validation only.
 import { createServer } from "node:http";
 import { application } from "../functions/routes.mjs";
+import { createIdTokenVerifier } from "../functions/firebase-auth.mjs";
 
 class BackendError extends Error {
   constructor(code, status) {
@@ -218,6 +219,7 @@ db.add("notifications", [{
 const handle = application({
   db,
   requireUser: () => ({ id: "owner-1", name: "James Mbise", picture: "" }),
+  verifyIdToken: createIdTokenVerifier(),
   BackendError,
 });
 

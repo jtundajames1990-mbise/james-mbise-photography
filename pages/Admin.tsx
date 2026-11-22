@@ -24,7 +24,17 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "@/lib/router";
-import { ApiError, postJson, requestJson, studioPost } from "@/lib/api";
+import { ApiError, postJson, requestJson, studioAuthedPost, studioPost } from "@/lib/api";
+import {
+  firebaseAuthMessage,
+  firebaseChangePassword,
+  firebaseCreateAccount,
+  firebaseIdToken,
+  firebaseSendPasswordReset,
+  firebaseSendVerification,
+  firebaseSignIn,
+  firebaseSignOut,
+} from "@/lib/firebase";
 import { money } from "@/data/works";
 import { btnPrimary, fieldClass, shell } from "@/lib/styles";
 import { StorePanel } from "@/components/admin/StorePanel";
@@ -250,6 +260,16 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+function authErrorMessage(error: unknown) {
+  return error instanceof ApiError ? error.message : firebaseAuthMessage(error);
+}
+
+function firebaseCode(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code || "")
+    : "";
+}
+
 export function Admin() {
   const [session, setSession] = useState<StudioSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -290,6 +310,11 @@ export function Admin() {
     } catch {
       // The cookie is cleared on the server response; reload regardless.
     }
+    try {
+      await firebaseSignOut();
+    } catch {
+      // The server session is already gone; Firebase persistence can be retried.
+    }
     await loadSession();
   };
 
@@ -309,17 +334,13 @@ export function Admin() {
             <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
             <p className="label-caps text-muted-foreground">Studio desk</p>
           </div>
-          <h1 className="font-display type-page mt-3">One setup step remains.</h1>
+          <h1 className="font-display type-page mt-3">The desk database is not ready.</h1>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            The site is running the new studio desk, but its database tables have
-            not been created yet. Apply the studio account schema to this site&rsquo;s
-            database and publish again — the desk then opens for account setup.
+            The site is running the studio desk, but its account and session tables
+            could not be reached. Publish the Function with the Firestore service
+            account configured, then reload this page — the desk then opens for
+            account setup or sign-in.
           </p>
-          <ol className="mt-6 space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <li>1. Apply <code className="font-mono text-xs">schema/studio-auth.sql</code> through the site&rsquo;s database migration.</li>
-            <li>2. Publish the site so the Function and assets match.</li>
-            <li>3. Reload this page — you will be asked to create the studio account.</li>
-          </ol>
           <button type="button" onClick={() => void loadSession()} className={`${btnPrimary} mt-8 self-start`}>
             Check again
           </button>
@@ -358,8 +379,8 @@ export function Admin() {
         title={session.configured ? "The desk already has an account." : "Set up the studio desk."}
         lead={
           session.configured
-            ? "This site already has a studio account. Sign in with the email, password and verification code you set up."
-            : "The desk now has its own account, separate from any Qoder sign-in. Choose the email you want, set a password and scan the one-time key into an authenticator app — every sign-in then needs that code as well."
+            ? "This site already has a studio account. Sign in with your studio email and password, then confirm the code from your authenticator app."
+            : "The desk uses Firebase Authentication for the studio email and password, plus an authenticator app for the second step. Set both up once, here, and every later sign-in needs the password and a current code."
         }
       >
         {session.configured ? (
@@ -390,10 +411,10 @@ export function Admin() {
   if (mode === "reset") {
     return (
       <AccessShell
-        title="Recover the studio desk."
-        lead="Reset the password with a current authenticator code or one of your saved recovery codes. Every signed-in device is signed out afterwards."
+        title="Reset the studio password."
+        lead="Firebase sends a secure reset link to the studio email. The authenticator app is still required the next time you sign in, so keep your recovery codes safe."
       >
-        <ResetPanel platformSignedIn={session.platformSignedIn} onDone={() => setMode("login")} />
+        <ResetPanel onDone={() => setMode("login")} />
       </AccessShell>
     );
   }
@@ -401,7 +422,7 @@ export function Admin() {
   return (
     <AccessShell
       title="Sign in to the desk."
-      lead="Orders, invoices, chats, the journal and the Safari Store are private to the studio."
+      lead="Orders, invoices, chats, the journal and the Safari Store are private to the studio. Your password is checked by Firebase, then the desk asks for a code from your authenticator app."
     >
       <LoginPanel onSignedIn={() => void loadSession()} />
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
@@ -531,6 +552,8 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[]>([]);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -543,7 +566,7 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
       setOtpauth(String(data.otpauthUri ?? ""));
       setStep("verify");
     } catch (err) {
-      setError((err as ApiError).message);
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -562,15 +585,38 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     }
     setBusy(true);
     try {
-      const data = await studioPost("/api/studio/setup/complete", {
-        email,
-        password,
-        secret,
-        code,
-      });
+      try {
+        await firebaseCreateAccount(email.trim(), password);
+      } catch (err) {
+        if (firebaseCode(err) !== "auth/email-already-in-use") throw err;
+        await firebaseSignIn(email.trim(), password);
+      }
+      try {
+        await firebaseSendVerification();
+      } catch {
+        // The desk can still be set up; the owner can resend from this screen.
+      }
+      const token = await firebaseIdToken();
+      if (!token) throw new Error("firebase_unavailable");
+      const data = await studioAuthedPost("/api/studio/setup/complete", { secret, code }, token);
       setCodes(asArray<string>(data.recoveryCodes));
+      setEmailVerified(data.emailVerified === true);
     } catch (err) {
-      setError((err as ApiError).message);
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    setBusy(true);
+    setNotice("");
+    setError("");
+    try {
+      await firebaseSendVerification();
+      setNotice("Verification email sent. Open the link, then continue to the desk.");
+    } catch (err) {
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -580,10 +626,28 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     return (
       <div className="mt-6">
         <p className="text-sm leading-relaxed">
-          The studio desk is ready. Two-factor verification is on: every sign-in
-          needs the password and a code from your authenticator app.
+          The studio desk is ready. Every sign-in now needs the studio password and
+          a current code from your authenticator app.
         </p>
+        {!emailVerified && (
+          <div className="mt-4 border border-champagne/50 px-4 py-4">
+            <p className="text-sm leading-relaxed">
+              Verify <strong>{email}</strong> before you sign out. Firebase will not
+              allow a desk sign-in from an unverified address.
+            </p>
+            <button
+              type="button"
+              onClick={() => void resendVerification()}
+              disabled={busy}
+              className="label-caps mt-3 border border-border px-3 py-2 hover:bg-secondary disabled:opacity-50"
+            >
+              {busy ? "Sending…" : "Send verification email"}
+            </button>
+            {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
+          </div>
+        )}
         <RecoveryCodeList codes={codes} />
+        {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
         <button type="button" onClick={onReady} className={`${btnPrimary} mt-6 w-full`}>
           Continue to the desk
         </button>
@@ -598,6 +662,7 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
           <li>1. Choose the studio email and a password of at least 12 characters.</li>
           <li>2. Add the one-time key to your authenticator app.</li>
           <li>3. Confirm with the first six-digit code and save your recovery codes.</li>
+          <li>4. Open the Firebase verification email sent to that address.</li>
         </ol>
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
         <button type="button" onClick={() => void start()} disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
@@ -621,8 +686,9 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
         className={fieldClass}
       />
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Used to sign in to the desk, along with the password and verification code.
-        Site alerts still go to the studio contact address.
+        This becomes the Firebase account for the desk. If it already has one, enter
+        that account&rsquo;s password to attach it. Site alerts still go to the studio
+        contact address.
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
@@ -678,17 +744,40 @@ function LoginPanel({ onSignedIn }: { onSignedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setErrorCode("");
+    setNotice("");
     try {
-      await studioPost("/api/studio/login", { email, password, code });
+      await firebaseSignIn(email.trim(), password);
+      const token = await firebaseIdToken();
+      if (!token) throw new Error("firebase_unavailable");
+      await studioAuthedPost("/api/studio/login", { code }, token);
       onSignedIn();
     } catch (err) {
-      setError((err as ApiError).message);
+      setError(authErrorMessage(err));
+      setErrorCode(err instanceof ApiError ? err.code : "");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    setBusy(true);
+    setError("");
+    setErrorCode("");
+    setNotice("");
+    try {
+      await firebaseSendVerification();
+      setNotice("Verification email sent. Open the link in that inbox, then sign in again.");
+    } catch (err) {
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -729,6 +818,17 @@ function LoginPanel({ onSignedIn }: { onSignedIn: () => void }) {
         placeholder="6-digit app code or recovery code"
       />
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      {errorCode === "email_unverified" && (
+        <button
+          type="button"
+          onClick={() => void resendVerification()}
+          disabled={busy}
+          className="label-caps mt-3 border border-border px-3 py-2 hover:bg-secondary disabled:opacity-50"
+        >
+          {busy ? "Sending…" : "Resend verification email"}
+        </button>
+      )}
+      {notice && <p className="mt-3 text-sm text-muted-foreground">{notice}</p>}
       <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
         {busy ? "Checking…" : "Sign in with 2-step verification"}
       </button>
@@ -736,38 +836,20 @@ function LoginPanel({ onSignedIn }: { onSignedIn: () => void }) {
   );
 }
 
-function ResetPanel({ platformSignedIn, onDone }: { platformSignedIn: boolean; onDone: () => void }) {
+function ResetPanel({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-
-  if (!platformSignedIn) {
-    return (
-      <div className="mt-6">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          A password reset needs the site owner’s Qoder sign-in, so a stolen
-          recovery code alone cannot take over the desk.
-        </p>
-        <a
-          href={`/__qoder_auth/start?return_path=${encodeURIComponent("/admin")}`}
-          className={`${btnPrimary} mt-6 inline-flex items-center gap-2`}
-        >
-          <LogIn className="size-4" strokeWidth={1.5} /> Confirm owner sign-in
-        </a>
-      </div>
-    );
-  }
 
   if (done) {
     return (
       <div className="mt-6">
         <p className="text-sm leading-relaxed">
-          The password has been reset and every signed-in device was signed out.
-          Sign in with the new password and your authenticator (or a recovery code).
+          If <strong>{email}</strong> belongs to the studio account, Firebase has
+          sent a reset link. Open it, choose a new password, then return here and
+          sign in with that password and a current authenticator code — or one of
+          your saved recovery codes.
         </p>
         <button type="button" onClick={onDone} className={`${btnPrimary} mt-6 w-full`}>
           Go to sign in
@@ -779,20 +861,12 @@ function ResetPanel({ platformSignedIn, onDone }: { platformSignedIn: boolean; o
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    if (newPassword.length < 12) {
-      setError("Choose a password with at least 12 characters.");
-      return;
-    }
-    if (newPassword !== confirm) {
-      setError("The two passwords do not match.");
-      return;
-    }
     setBusy(true);
     try {
-      await studioPost("/api/studio/reset", { email, newPassword, code });
+      await firebaseSendPasswordReset(email.trim());
       setDone(true);
     } catch (err) {
-      setError((err as ApiError).message);
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -810,48 +884,14 @@ function ResetPanel({ platformSignedIn, onDone }: { platformSignedIn: boolean; o
         onChange={(event) => setEmail(event.target.value)}
         className={fieldClass}
       />
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="reset-password" className="label-caps mb-2 block">New password</label>
-          <input
-            id="reset-password"
-            type="password"
-            required
-            minLength={12}
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            className={fieldClass}
-            placeholder="At least 12 characters"
-          />
-        </div>
-        <div>
-          <label htmlFor="reset-confirm" className="label-caps mb-2 block">Repeat password</label>
-          <input
-            id="reset-confirm"
-            type="password"
-            required
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            className={fieldClass}
-          />
-        </div>
-      </div>
-      <label htmlFor="reset-code" className="label-caps mb-2 mt-4 block">
-        Authenticator code or recovery code
-      </label>
-      <input
-        id="reset-code"
-        required
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        className={`${fieldClass} font-mono`}
-        placeholder="6-digit code or XXXXX-XXXXX"
-      />
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        The reset link comes from Firebase. Also check the spam folder, and make
+        sure the address is verified — an unverified studio account cannot sign in
+        to the desk.
+      </p>
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
       <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
-        {busy ? "Resetting…" : "Reset password"}
+        {busy ? "Sending…" : "Email me a reset link"}
       </button>
     </form>
   );
@@ -2516,7 +2556,6 @@ function AccountPanel({
   const [pwCurrent, setPwCurrent] = useState("");
   const [pwNext, setPwNext] = useState("");
   const [pwConfirm, setPwConfirm] = useState("");
-  const [pwCode, setPwCode] = useState("");
   const [pwError, setPwError] = useState("");
   const [pwDone, setPwDone] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
@@ -2558,18 +2597,14 @@ function AccountPanel({
     }
     setPwBusy(true);
     try {
-      await studioPost("/api/studio/password", {
-        currentPassword: pwCurrent,
-        newPassword: pwNext,
-        code: pwCode,
-      });
-      setPwDone("Password changed. Other signed-in devices were signed out.");
+      await firebaseChangePassword(pwCurrent, pwNext);
+      await studioPost("/api/studio/password-changed", {});
+      setPwDone("Password changed. Other signed-in desk devices were signed out.");
       setPwCurrent("");
       setPwNext("");
       setPwConfirm("");
-      setPwCode("");
     } catch (err) {
-      setPwError((err as ApiError).message);
+      setPwError(authErrorMessage(err));
     } finally {
       setPwBusy(false);
     }
@@ -2663,7 +2698,7 @@ function AccountPanel({
       </div>
 
       <div>
-        <SectionTitle title="Change password" hint="Needs the current password and an app code" />
+        <SectionTitle title="Change password" hint="Checked by Firebase" />
         <form onSubmit={changePassword} className="border border-border p-5">
           <label htmlFor="pw-current" className="label-caps mb-2 block">Current password</label>
           <input
@@ -2703,17 +2738,6 @@ function AccountPanel({
               />
             </div>
           </div>
-          <label htmlFor="pw-code" className="label-caps mb-2 mt-4 block">Six-digit app code</label>
-          <input
-            id="pw-code"
-            inputMode="numeric"
-            maxLength={6}
-            required
-            value={pwCode}
-            onChange={(event) => setPwCode(event.target.value.replace(/\D/g, ""))}
-            className={`${fieldClass} max-w-[12rem] font-mono`}
-            placeholder="000000"
-          />
           {pwError && <p className="mt-4 text-sm text-destructive">{pwError}</p>}
           {pwDone && <p className="mt-4 text-sm">{pwDone}</p>}
           <button type="submit" disabled={pwBusy} className={`${btnPrimary} mt-5 w-full`}>
@@ -2721,8 +2745,11 @@ function AccountPanel({
           </button>
         </form>
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Lost the phone? Use “Forgot password or lost phone?” on the sign-in
-          screen with an owner sign-in and one recovery code.
+          The password lives in Firebase Authentication. Changing it ends every
+          other desk session; this device stays signed in. Forgot the current
+          password? Sign out and use “Forgot password or lost phone?” on the sign-in
+          screen to receive a Firebase reset link. A lost phone still needs one of
+          your saved recovery codes at sign-in.
         </p>
       </div>
     </section>
