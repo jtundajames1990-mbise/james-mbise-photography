@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { RouterProvider, useRouter, Link } from "@/lib/router";
 import { CartProvider } from "@/lib/cart";
 import { StoreCartProvider } from "@/lib/store-cart";
@@ -32,6 +32,7 @@ import { StoreShippingReturns } from "@/pages/store/StoreShippingReturns";
 import { ChatWidget } from "@/components/site/ChatWidget";
 import { Licensing } from "@/pages/Licensing";
 import { useImageGuard } from "@/lib/image-guard";
+import { trackPageView, initFirebase } from "@/lib/firebase";
 import { getWork } from "@/data/works";
 import { btnPrimary, shell } from "@/lib/styles";
 
@@ -53,6 +54,7 @@ function NotFound() {
 function Routes() {
   const { path } = useRouter();
   const clean = path !== "/" ? path.replace(/\/+$/, "") : "/";
+  const previousPath = useRef(clean);
 
   let page = <NotFound />;
   let title: string | null = "James Mbise — Wildlife Photography, Tanzania";
@@ -143,6 +145,19 @@ function Routes() {
   useEffect(() => {
     if (title) document.title = title;
   }, [title]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void initFirebase(), 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (previousPath.current === clean) return;
+    previousPath.current = clean;
+    if (clean === "/admin" || clean.startsWith("/invoice/")) return;
+    const timer = window.setTimeout(() => void trackPageView(clean), 900);
+    return () => window.clearTimeout(timer);
+  }, [clean]);
 
   // Private or transactional routes should never be indexed.
   useEffect(() => {
