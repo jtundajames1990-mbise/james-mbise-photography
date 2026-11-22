@@ -9,3 +9,4 @@ dist/
 .qoder-sites.json
 *.qoder.site
 npm-debug.log*
+vibe_images/

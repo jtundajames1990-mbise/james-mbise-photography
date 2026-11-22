@@ -1,43 +1,44 @@
 // Demo catalogue and shipping defaults for the Safari Store.
 // Every demo product stays marked demo:true; nothing here is real inventory.
-// Imagery reuses James's own photographs as print-design previews.
+// Imagery is generated product mock-ups; every printed design reproduces one
+// of James's own photographs.
 
 export const STORE_CATEGORIES = [
   {
     key: 'clothing',
     name: 'Safari Clothing',
     blurb: 'Field shirts, cargo trousers, light jackets and hats built for long days in the bush.',
-    image: '/photos/james-ascent.jpg',
+    image: '/photos/store/category-clothing.jpg',
   },
   {
     key: 'gear',
     name: 'Safari Gear & Accessories',
     blurb: 'Packs, camera carry and small field tools chosen for dust, heat and long drives.',
-    image: '/photos/james-the-crossing.jpg',
+    image: '/photos/store/category-gear.jpg',
   },
   {
     key: 'tshirts',
     name: 'Wildlife Photography T-Shirts',
     blurb: 'Heavyweight cotton tees printed with original Tanzanian wildlife photographs.',
-    image: '/photos/james-atlas.jpg',
+    image: '/photos/store/category-tshirts.jpg',
   },
   {
     key: 'mugs',
     name: 'Wildlife Mugs',
     blurb: 'Stoneware mugs carrying a quiet piece of the bush to your morning.',
-    image: '/photos/james-still-water.jpg',
+    image: '/photos/store/category-mugs.jpg',
   },
   {
     key: 'bottles',
     name: 'Safari Water Bottles',
     blurb: 'Reusable insulated bottles for game drives, walks and camp mornings.',
-    image: '/photos/james-north-ridge.jpg',
+    image: '/photos/store/category-bottles.jpg',
   },
   {
     key: 'gifts',
     name: 'Exclusive Collections',
     blurb: 'Limited gift sets and paired editions made to travel well.',
-    image: '/photos/james-undertow.jpg',
+    image: '/photos/store/category-gifts.jpg',
   },
 ];
 
@@ -88,8 +89,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A long-sleeve field shirt in washed cotton poplin, cut loose enough to move in and light enough to dry before the afternoon drive. The chest pocket carries a small print of Ascent, James’s giraffe study from Tarangire. Design preview shown; final garment photography will replace it once stock is photographed.',
     price_tzs: 98000,
-    image: '/photos/james-ascent.jpg',
-    gallery: ['/photos/james-ascent.jpg', '/photos/james-north-ridge.jpg'],
+    image: '/photos/store/acacia-field-shirt.jpg',
+    gallery: ['/photos/store/acacia-field-shirt.jpg', '/photos/store/acacia-field-shirt-pocket.jpg'],
     variants: [sizeGroup([5, 8, 4, 2], 5000), colourGroup(9, 6)],
     stock: 0,
     sku: 'JM-CL-001',
@@ -104,8 +105,8 @@ export const DEMO_PRODUCTS = [
     description:
       'Built for dust and thorn, with reinforced knees, six pockets and a drawcord hem that keeps insects out on evening walks. Shown with the Dust design as a pocket-print preview.',
     price_tzs: 125000,
-    image: '/photos/james-dunes.jpg',
-    gallery: ['/photos/james-dunes.jpg', '/photos/james-still-water.jpg'],
+    image: '/photos/store/kiboko-cargo-trousers.jpg',
+    gallery: ['/photos/store/kiboko-cargo-trousers.jpg', '/photos/store/kiboko-cargo-trousers-folded.jpg'],
     variants: [sizeGroup([3, 6, 5, 1])],
     stock: 0,
     sku: 'JM-CL-002',
@@ -121,8 +122,8 @@ export const DEMO_PRODUCTS = [
       'A thin, packable shell that lives in the bottom of a camera bag until the rim wind arrives. Two-way zip, storm hood and a quiet fabric that does not rustle near wildlife. The inside label carries a miniature Rift Wall print.',
     price_tzs: 215000,
     compare_at_tzs: 240000,
-    image: '/photos/james-north-ridge.jpg',
-    gallery: ['/photos/james-north-ridge.jpg', '/photos/james-the-crossing.jpg'],
+    image: '/photos/store/rift-light-jacket.jpg',
+    gallery: ['/photos/store/rift-light-jacket.jpg'],
     variants: [sizeGroup([2, 4, 3, 0])],
     stock: 0,
     sku: 'JM-CL-003',
@@ -136,8 +137,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A soft, crushable hat with a wide brim and a printed under-brim taken from Still Water. It folds into a jacket pocket and comes back into shape.',
     price_tzs: 48000,
-    image: '/photos/james-still-water.jpg',
-    gallery: ['/photos/james-still-water.jpg'],
+    image: '/photos/store/tarangire-bucket-hat.jpg',
+    gallery: ['/photos/store/tarangire-bucket-hat.jpg'],
     variants: [
       {
         id: 'size',
@@ -156,12 +157,12 @@ export const DEMO_PRODUCTS = [
     slug: 'savanna-hoodie',
     name: 'Savanna Hoodie',
     category: 'clothing',
-    summary: 'Brushed cotton hoodie with a Silence back print.',
+    summary: 'Brushed cotton hoodie with a Silence front print.',
     description:
-      'A heavy brushed-cotton hoodie for the hours before sunrise. The back carries Silence, the lioness from Ngorongoro, printed at 28 cm wide.',
+      'A heavy brushed-cotton hoodie for the hours before sunrise. The chest carries Silence, the lioness from Ngorongoro, printed at 28 cm wide.',
     price_tzs: 145000,
-    image: '/photos/james-silence.jpg',
-    gallery: ['/photos/james-silence.jpg', '/photos/james-chiaroscuro.jpg'],
+    image: '/photos/store/savanna-hoodie.jpg',
+    gallery: ['/photos/store/savanna-hoodie.jpg'],
     variants: [sizeGroup([3, 5, 4, 2])],
     stock: 0,
     sku: 'JM-CL-005',
@@ -175,8 +176,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 24-litre daypack with a removable padded insert for a body and two lenses, a fleece-lined top pocket for filters and a built-in dust cover. Shown with The Crossing as a lining print.',
     price_tzs: 265000,
-    image: '/photos/james-the-crossing.jpg',
-    gallery: ['/photos/james-the-crossing.jpg', '/photos/james-dunes.jpg'],
+    image: '/photos/store/serengeti-daypack.jpg',
+    gallery: ['/photos/store/serengeti-daypack.jpg'],
     variants: [
       {
         id: 'colour',
@@ -200,8 +201,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A harness that keeps a long lens against the body on rough tracks, with a quick-release cradle and a weather flap. The inner flap is printed with Matriarch.',
     price_tzs: 320000,
-    image: '/photos/james-atlas.jpg',
-    gallery: ['/photos/james-atlas.jpg', '/photos/james-chiaroscuro.jpg'],
+    image: '/photos/store/camera-harness-bag.jpg',
+    gallery: ['/photos/store/camera-harness-bag.jpg'],
     variants: [],
     stock: 4,
     sku: 'JM-GR-002',
@@ -216,8 +217,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A wide woven cotton strap that spreads the weight of a long lens, finished with leather ends and a printed Chiaroscuro panel at the shoulder.',
     price_tzs: 72000,
-    image: '/photos/james-chiaroscuro.jpg',
-    gallery: ['/photos/james-chiaroscuro.jpg'],
+    image: '/photos/store/acacia-camera-strap.jpg',
+    gallery: ['/photos/store/acacia-camera-strap.jpg', '/photos/store/acacia-camera-strap-coiled.jpg'],
     variants: [
       {
         id: 'length',
@@ -240,8 +241,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A small canvas pouch with sealed lens wipes, a rubber blower, a retractable brush and two microfibre cloths. Enough for a two-week trip, small enough to live in a door pocket.',
     price_tzs: 45000,
-    image: '/photos/james-north-ridge.jpg',
-    gallery: ['/photos/james-north-ridge.jpg'],
+    image: '/photos/store/field-lens-care-kit.jpg',
+    gallery: ['/photos/store/field-lens-care-kit.jpg'],
     variants: [],
     stock: 12,
     sku: 'JM-GR-004',
@@ -255,8 +256,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 240 gsm cotton tee with a large chest print of Matriarch, the elephant study from Tarangire. The design features original wildlife photography by James Mbise, printed to order.',
     price_tzs: 68000,
-    image: '/photos/james-atlas.jpg',
-    gallery: ['/photos/james-atlas.jpg', '/photos/james-silence.jpg'],
+    image: '/photos/store/matriarch-tee.jpg',
+    gallery: ['/photos/store/matriarch-tee.jpg', '/photos/store/matriarch-tee-white.jpg'],
     variants: [sizeGroup([6, 10, 8, 4], 4000)],
     stock: 0,
     sku: 'JM-TS-001',
@@ -267,12 +268,12 @@ export const DEMO_PRODUCTS = [
     slug: 'crossing-tee',
     name: 'The Crossing T-Shirt',
     category: 'tshirts',
-    summary: 'Wide back print of the Mara River crossing.',
+    summary: 'Wide front print of the Mara River crossing.',
     description:
-      'A boxy cotton tee with The Crossing printed edge-to-edge across the back, leaving the front clean. The design features original wildlife photography by James Mbise, printed to order.',
+      'A boxy cotton tee with The Crossing printed edge-to-edge across the front, leaving the back clean. The design features original wildlife photography by James Mbise, printed to order.',
     price_tzs: 68000,
-    image: '/photos/james-the-crossing.jpg',
-    gallery: ['/photos/james-the-crossing.jpg', '/photos/james-dunes.jpg'],
+    image: '/photos/store/crossing-tee.jpg',
+    gallery: ['/photos/store/crossing-tee.jpg'],
     variants: [sizeGroup([5, 9, 7, 3], 4000)],
     stock: 0,
     sku: 'JM-TS-002',
@@ -286,8 +287,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A light cotton tee with a small left-chest print of Chiaroscuro, the leopard in first light. Quiet enough for town, specific enough for the bush. The design features original wildlife photography by James Mbise.',
     price_tzs: 62000,
-    image: '/photos/james-chiaroscuro.jpg',
-    gallery: ['/photos/james-chiaroscuro.jpg'],
+    image: '/photos/store/leopard-light-tee.jpg',
+    gallery: ['/photos/store/leopard-light-tee.jpg'],
     variants: [sizeGroup([4, 8, 6, 2], 4000), colourGroup(12, 8)],
     stock: 0,
     sku: 'JM-TS-003',
@@ -301,8 +302,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A relaxed tee carrying Undertow, the flamingo flock at Lake Natron, across the full front. The design features original wildlife photography by James Mbise, printed to order.',
     price_tzs: 68000,
-    image: '/photos/james-undertow.jpg',
-    gallery: ['/photos/james-undertow.jpg'],
+    image: '/photos/store/flamingo-tee.jpg',
+    gallery: ['/photos/store/flamingo-tee.jpg', '/photos/store/flamingo-tee-white.jpg'],
     variants: [sizeGroup([3, 7, 5, 2], 4000)],
     stock: 0,
     sku: 'JM-TS-004',
@@ -316,8 +317,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 350 ml stoneware mug with a full-wrap print of Still Water, the Tarangire waterhole at first light. Dishwasher safe. The design features original wildlife photography by James Mbise.',
     price_tzs: 38000,
-    image: '/photos/james-still-water.jpg',
-    gallery: ['/photos/james-still-water.jpg'],
+    image: '/photos/store/still-water-mug.jpg',
+    gallery: ['/photos/store/still-water-mug.jpg'],
     variants: [],
     stock: 18,
     sku: 'JM-MG-001',
@@ -332,8 +333,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 300 ml matte mug with a printed Chiaroscuro panel on one side and the studio seal on the other.',
     price_tzs: 38000,
-    image: '/photos/james-chiaroscuro.jpg',
-    gallery: ['/photos/james-chiaroscuro.jpg', '/photos/james-ascent.jpg'],
+    image: '/photos/store/leopard-mug.jpg',
+    gallery: ['/photos/store/leopard-mug.jpg', '/photos/store/leopard-mug-wrap.jpg'],
     variants: [],
     stock: 14,
     sku: 'JM-MG-002',
@@ -347,8 +348,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 350 ml stoneware mug carrying Ascent across one side, with a plain brass-glazed handle.',
     price_tzs: 38000,
-    image: '/photos/james-ascent.jpg',
-    gallery: ['/photos/james-ascent.jpg'],
+    image: '/photos/store/ascent-mug.jpg',
+    gallery: ['/photos/store/ascent-mug.jpg', '/photos/store/ascent-mug-white.jpg'],
     variants: [],
     stock: 9,
     sku: 'JM-MG-003',
@@ -362,8 +363,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 750 ml stainless-steel bottle that keeps water cold through a full game drive. The wrap print is a quiet section of The Rift Wall.',
     price_tzs: 58000,
-    image: '/photos/james-north-ridge.jpg',
-    gallery: ['/photos/james-north-ridge.jpg'],
+    image: '/photos/store/rift-insulated-bottle.jpg',
+    gallery: ['/photos/store/rift-insulated-bottle.jpg'],
     variants: [
       {
         id: 'colour',
@@ -387,8 +388,8 @@ export const DEMO_PRODUCTS = [
     description:
       'A 1 litre single-wall steel bottle for camp and long walks, with a printed Dust band and a leak-proof cap.',
     price_tzs: 62000,
-    image: '/photos/james-dunes.jpg',
-    gallery: ['/photos/james-dunes.jpg', '/photos/james-the-crossing.jpg'],
+    image: '/photos/store/crossing-steel-bottle.jpg',
+    gallery: ['/photos/store/crossing-steel-bottle.jpg'],
     variants: [],
     stock: 8,
     sku: 'JM-BT-002',
@@ -403,8 +404,8 @@ export const DEMO_PRODUCTS = [
       'A gift box with the Matriarch tee, the Still Water mug and a signed print card of the same photograph, wrapped in kraft and tied with brass cord.',
     price_tzs: 185000,
     compare_at_tzs: 206000,
-    image: '/photos/james-still-water.jpg',
-    gallery: ['/photos/james-still-water.jpg', '/photos/james-atlas.jpg'],
+    image: '/photos/store/wild-africa-gift-set.jpg',
+    gallery: ['/photos/store/wild-africa-gift-set.jpg'],
     variants: [
       sizeGroup([2, 5, 3, 1], 4000),
       designGroup([
@@ -426,8 +427,8 @@ export const DEMO_PRODUCTS = [
       'A travel set pairing the Serengeti daypack with the Acacia camera strap and the Rift insulated bottle. Packed in a canvas tote that can be reused as a camera insert bag.',
     price_tzs: 355000,
     compare_at_tzs: 395000,
-    image: '/photos/james-the-crossing.jpg',
-    gallery: ['/photos/james-the-crossing.jpg', '/photos/james-north-ridge.jpg'],
+    image: '/photos/store/explorer-travel-set.jpg',
+    gallery: ['/photos/store/explorer-travel-set.jpg'],
     variants: [],
     stock: 3,
     sku: 'JM-GF-002',

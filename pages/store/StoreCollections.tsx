@@ -18,7 +18,7 @@ export function StoreCollections() {
     description:
       "Safari clothing, field gear, wildlife photography T-shirts, mugs, bottles and exclusive gift sets from the Safari Store by James Mbise.",
     path: "/safari-store/collections",
-    image: "/photos/james-atlas.jpg",
+    image: "/photos/store/store-hero.jpg",
   });
 
   useEffect(() => {

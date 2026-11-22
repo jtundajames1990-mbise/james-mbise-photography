@@ -1,0 +1,125 @@
+// Converts the selected store mock-ups from vibe_images into capped JPEGs in
+// public/photos/store. These are product renders, so they carry the copyright
+// EXIF fields but no tiled overlay — a watermark would obscure the garment.
+// Re-run with --force after replacing a source image.
+import { mkdir, stat } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const SOURCE = path.join(ROOT, "vibe_images");
+const OUTPUT = path.join(ROOT, "public/photos/store");
+const MAX_EDGE = 1280;
+const QUALITY = 80;
+const SITE = "jamesmbise.photo";
+
+const hero = [["store-hero.jpg", "store-store-hero_1795335366306_8f9876cb.png"]];
+
+const wide = [
+  ["category-clothing.jpg", "store-hero-clothing_1795332839826_926d486a.png"],
+  ["category-gear.jpg", "store-hero-gear_1795332860366_9b23c3c1.png"],
+  ["category-tshirts.jpg", "store-hero-tshirts_1795332900135_a8912e16.png"],
+  ["category-mugs.jpg", "store-hero-mugs_1795332928201_fa749b65.png"],
+  ["category-bottles.jpg", "store-hero-bottles_1795332953081_96dbb215.png"],
+  ["category-gifts.jpg", "store-product-wild-africa-gift-set_1795334514036_9964cbf4.png"],
+];
+
+const product = [
+  ["acacia-field-shirt.jpg", "store-product-acacia-field-shirt_1795335070304_568b1362.png"],
+  ["acacia-field-shirt-pocket.jpg", "store-product-acacia-shirt_1795333133506_8f8fde90.png"],
+  ["kiboko-cargo-trousers.jpg", "store-product-kiboko-cargo-trousers_1795335109229_111b223f.png"],
+  ["kiboko-cargo-trousers-folded.jpg", "store-product-kiboko-trousers_1795333153869_895ae816.png"],
+  ["rift-light-jacket.jpg", "store-product-rift-light-jacket_1795335139627_6f128c0a.png"],
+  ["tarangire-bucket-hat.jpg", "store-product-tarangire-bucket-hat_1795335159682_3402bec3.png"],
+  ["savanna-hoodie.jpg", "store-product-savanna-hoodie_1795335182489_f07d3394.png"],
+  ["serengeti-daypack.jpg", "store-product-serengeti-daypack_1795334315176_ea442cf7.png"],
+  ["camera-harness-bag.jpg", "store-product-camera-harness-bag_1795334357859_43e8ae51.png"],
+  ["acacia-camera-strap.jpg", "store-product-acacia-camera-strap_1795334421146_f2287110.png"],
+  ["acacia-camera-strap-coiled.jpg", "store-product-acacia-camera-strap_1795334252013_d1ecfccb.png"],
+  ["field-lens-care-kit.jpg", "store-product-field-lens-care-kit_1795334273618_f6f1e530.png"],
+  ["matriarch-tee.jpg", "store-product-matriarch-tee_1795335256367_72fa3fbc.png"],
+  ["matriarch-tee-white.jpg", "store-product-matriarch-tee_1795333222074_8132d6e1.png"],
+  ["crossing-tee.jpg", "store-product-crossing-tee_1795335283652_32358c68.png"],
+  ["leopard-light-tee.jpg", "store-product-leopard-light-tee_1795335309570_742557d7.png"],
+  ["flamingo-tee.jpg", "store-product-flamingo-tee_1795335336286_f6dac9cf.png"],
+  ["flamingo-tee-white.jpg", "store-product-flamingo-tee_1795333448213_6839040e.png"],
+  ["still-water-mug.jpg", "store-product-still-water-mug_1795335438806_ba2c4443.png"],
+  ["leopard-mug.jpg", "store-product-leopard-mug_1795335464384_ebabcd29.png"],
+  ["leopard-mug-wrap.jpg", "store-product-leopard-mug_1795333506820_99c9cda2.png"],
+  ["ascent-mug.jpg", "store-product-ascent-mug_1795335504725_b3fd132d.png"],
+  ["ascent-mug-white.jpg", "store-product-ascent-mug_1795333537740_a6147926.png"],
+  ["rift-insulated-bottle.jpg", "store-product-rift-insulated-bottle_1795334447704_e97f7486.png"],
+  ["crossing-steel-bottle.jpg", "store-product-crossing-steel-bottle_1795334477484_da303c1a.png"],
+  ["wild-africa-gift-set.jpg", "store-product-wild-africa-gift-set_1795334514036_9964cbf4.png"],
+  ["explorer-travel-set.jpg", "store-product-explorer-travel-set_1795334596004_188c1834.png"],
+];
+
+async function newerThan(original, preview) {
+  try {
+    const [a, b] = await Promise.all([stat(original), stat(preview)]);
+    return b.mtimeMs >= a.mtimeMs;
+  } catch {
+    return false;
+  }
+}
+
+async function prepare(name, file, mode, force) {
+  const input = path.join(SOURCE, file);
+  const output = path.join(OUTPUT, name);
+  if (!force && (await newerThan(input, output))) return null;
+
+  const label = path.parse(name).name;
+  const pipeline = sharp(input, { failOn: "error" }).rotate();
+  if (mode === "wide") {
+    pipeline.resize({ width: 1200, height: 900, fit: "cover", position: sharp.strategy.attention });
+  } else {
+    pipeline.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true });
+  }
+
+  await pipeline
+    .withExif({
+      IFD0: {
+        Artist: "James Mbise",
+        Copyright: "© James Mbise Photography. All rights reserved.",
+        ImageDescription: `Safari Store design preview (${label}) — not for reproduction, redistribution or AI training. ${SITE}`,
+      },
+    })
+    .jpeg({ quality: QUALITY, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .toFile(output);
+
+  const out = await stat(output);
+  return out.size;
+}
+
+await mkdir(OUTPUT, { recursive: true });
+const force = process.argv.includes("--force");
+let generated = 0;
+let total = 0;
+
+for (const [name, file] of hero) {
+  const bytes = await prepare(name, file, "hero", force);
+  if (bytes) {
+    generated += 1;
+    total += bytes;
+  }
+}
+for (const [name, file] of wide) {
+  const bytes = await prepare(name, file, "wide", force);
+  if (bytes) {
+    generated += 1;
+    total += bytes;
+  }
+}
+for (const [name, file] of product) {
+  const bytes = await prepare(name, file, "product", force);
+  if (bytes) {
+    generated += 1;
+    total += bytes;
+  }
+}
+
+console.log(
+  generated
+    ? `store previews: ${generated} written (${Math.round(total / 1024)} KB)`
+    : "store previews up to date",
+);

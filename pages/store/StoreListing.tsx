@@ -56,7 +56,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
         ? `${heading} from the Safari Store by James Mbise. ${blurb}`
         : `Search the Safari Store for safari clothing, wildlife photography merchandise and field gear. ${q ? `Results for ${q}.` : ""}`,
     path: base,
-    image: storeCategories.find((entry) => entry.key === category)?.image ?? "/photos/james-atlas.jpg",
+    image: storeCategories.find((entry) => entry.key === category)?.image ?? "/photos/store/store-hero.jpg",
   });
 
   useEffect(() => {

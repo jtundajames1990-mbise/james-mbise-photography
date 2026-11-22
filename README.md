@@ -33,6 +33,14 @@ npm run dev:function
 
 If Deno is unavailable, the static frontend can still build and run. Keep Function validation pending until Deno or an equivalent existing Function checker is available; `npm run build` checks the frontend only. Local proxy requests also need a running compatible Function server.
 
+Without Deno, run the Node fixture API in a second terminal instead:
+
+```sh
+npm run dev:api
+```
+
+It serves the same `/functions/v1/app` routes on `127.0.0.1:8000` with in-memory data, so the store, cart and test-mode checkout work locally. Data resets when it restarts. With neither server running, the store pages load but show "The store could not load just now" because Vite's proxy answers 502.
+
 The local service binds to `127.0.0.1:8000`; Vite development and built preview proxy `/functions/v1/app` to it, preserving the path. Probe with an available HTTP tool or Node `fetch`; with `curl` installed, for example:
 
 ```sh

@@ -22,7 +22,7 @@ export function StoreHome() {
     description:
       "Safari clothing, field gear and merchandise printed with original Tanzanian wildlife photography by James Mbise. Shop the Safari Store.",
     path: "/safari-store",
-    image: "/photos/james-the-crossing.jpg",
+    image: "/photos/store/store-hero.jpg",
   });
 
   useEffect(() => {
@@ -45,8 +45,8 @@ export function StoreHome() {
     <StoreLayout>
       <section className="relative isolate overflow-hidden bg-store-forest">
         <img
-          src="/photos/james-the-crossing.jpg"
-          alt="Wildebeest crossing a river in the Serengeti, photographed by James Mbise"
+          src="/photos/store/store-hero.jpg"
+          alt="A safari guide beside an open vehicle at sunset in the Tanzanian bush"
           className="absolute inset-0 h-full w-full object-cover opacity-70"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-store-charcoal/80 via-store-charcoal/45 to-transparent" />
@@ -207,14 +207,14 @@ export function StoreHome() {
           </div>
           <div className="order-1 grid grid-cols-2 gap-3 lg:order-2">
             <img
-              src="/photos/james-atlas.jpg"
-              alt="Elephant portrait by James Mbise"
+              src="/photos/store/matriarch-tee.jpg"
+              alt="Matriarch T-shirt printed with an elephant portrait by James Mbise"
               loading="lazy"
               className="aspect-[3/4] w-full object-cover"
             />
             <img
-              src="/photos/james-chiaroscuro.jpg"
-              alt="Big cat in low light by James Mbise"
+              src="/photos/store/still-water-mug.jpg"
+              alt="Still Water mug printed with elephants at a Tarangire waterhole"
               loading="lazy"
               className="mt-10 aspect-[3/4] w-full object-cover"
             />
@@ -230,17 +230,17 @@ export function StoreHome() {
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
             {
-              image: "/photos/james-north-ridge.jpg",
+              image: "/photos/store/category-gear.jpg",
               title: "Game drives",
               text: "Neutral tones and quiet fabrics that sit well in an open vehicle and photograph cleanly.",
             },
             {
-              image: "/photos/james-dunes.jpg",
+              image: "/photos/store/category-mugs.jpg",
               title: "Camp mornings",
               text: "Mugs and bottles that survive the drive from Arusha to the rim of the crater.",
             },
             {
-              image: "/photos/james-silence.jpg",
+              image: "/photos/store/category-clothing.jpg",
               title: "Walking safari",
               text: "Light layers, secure carry and hands free for binoculars when the light changes.",
             },

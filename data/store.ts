@@ -10,37 +10,37 @@ export const storeCategories: StoreCategory[] = [
     key: "clothing",
     name: "Safari Clothing",
     blurb: "Field shirts, cargo trousers, light jackets and hats built for long days in the bush.",
-    image: "/photos/james-ascent.jpg",
+    image: "/photos/store/category-clothing.jpg",
   },
   {
     key: "gear",
     name: "Safari Gear & Accessories",
     blurb: "Packs, camera carry and small field tools chosen for dust, heat and long drives.",
-    image: "/photos/james-the-crossing.jpg",
+    image: "/photos/store/category-gear.jpg",
   },
   {
     key: "tshirts",
     name: "Wildlife Photography T-Shirts",
     blurb: "Heavyweight cotton tees printed with original Tanzanian wildlife photographs.",
-    image: "/photos/james-atlas.jpg",
+    image: "/photos/store/category-tshirts.jpg",
   },
   {
     key: "mugs",
     name: "Wildlife Mugs",
     blurb: "Stoneware mugs carrying a quiet piece of the bush to your morning.",
-    image: "/photos/james-still-water.jpg",
+    image: "/photos/store/category-mugs.jpg",
   },
   {
     key: "bottles",
     name: "Safari Water Bottles",
     blurb: "Reusable insulated bottles for game drives, walks and camp mornings.",
-    image: "/photos/james-north-ridge.jpg",
+    image: "/photos/store/category-bottles.jpg",
   },
   {
     key: "gifts",
     name: "Exclusive Collections",
     blurb: "Limited gift sets and paired editions made to travel well.",
-    image: "/photos/james-undertow.jpg",
+    image: "/photos/store/category-gifts.jpg",
   },
 ];
 
