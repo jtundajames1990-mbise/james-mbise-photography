@@ -15,6 +15,16 @@ const SITE = "jamesmbise.photo";
 
 const hero = [["store-hero.jpg", "store-store-hero_1795335366306_8f9876cb.png"]];
 
+const slides = [
+  ["hero-clothing.jpg", "hero-clothing_1795348046685_f3507594.png"],
+  ["hero-gear.jpg", "hero-gear_1795348075217_3d59a45e.png"],
+  ["hero-tshirts.jpg", "hero-tshirts_1795348102562_fb9d5e58.png"],
+  ["hero-mugs.jpg", "hero-mugs_1795348128573_251395e2.png"],
+  ["hero-bottles.jpg", "hero-bottles_1795348165672_a6a40d5a.png"],
+  ["hero-batiki.jpg", "hero-batiki_1795348196613_50557e45.png"],
+  ["hero-prints.jpg", "hero-prints_1795348223106_19abfd97.png"],
+];
+
 const wide = [
   ["category-clothing.jpg", "store-hero-clothing_1795332839826_926d486a.png"],
   ["category-gear.jpg", "store-hero-gear_1795332860366_9b23c3c1.png"],
@@ -83,7 +93,11 @@ async function prepare(name, file, mode, force) {
 
   const label = path.parse(name).name;
   const pipeline = sharp(input, { failOn: "error" }).rotate();
-  if (mode === "wide") {
+  let quality = QUALITY;
+  if (mode === "slide") {
+    pipeline.resize({ width: 1600, height: 900, fit: "cover", position: sharp.strategy.attention });
+    quality = 78;
+  } else if (mode === "wide") {
     pipeline.resize({ width: 1200, height: 900, fit: "cover", position: sharp.strategy.attention });
   } else {
     pipeline.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true });
@@ -97,7 +111,7 @@ async function prepare(name, file, mode, force) {
         ImageDescription: `Safari Store design preview (${label}) — not for reproduction, redistribution or AI training. ${SITE}`,
       },
     })
-    .jpeg({ quality: QUALITY, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .jpeg({ quality, mozjpeg: true, chromaSubsampling: "4:4:4" })
     .toFile(output);
 
   const out = await stat(output);
@@ -111,6 +125,13 @@ let total = 0;
 
 for (const [name, file] of hero) {
   const bytes = await prepare(name, file, "hero", force);
+  if (bytes) {
+    generated += 1;
+    total += bytes;
+  }
+}
+for (const [name, file] of slides) {
+  const bytes = await prepare(name, file, "slide", force);
   if (bytes) {
     generated += 1;
     total += bytes;

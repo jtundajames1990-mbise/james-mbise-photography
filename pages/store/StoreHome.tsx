@@ -6,6 +6,7 @@ import { usePageMeta } from "@/lib/meta";
 import { shell } from "@/lib/styles";
 import { storeCategories, tzs } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
+import { StoreHeroSlider } from "@/components/store/StoreHeroSlider";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DemoNotice } from "@/components/store/DemoNotice";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
@@ -20,9 +21,9 @@ export function StoreHome() {
   usePageMeta({
     title: "Safari Store — Take the Wild With You — James Mbise",
     description:
-      "Safari clothing, field gear, batik-inspired textiles and merchandise printed with original Tanzanian wildlife photography by James Mbise. Shop the Safari Store.",
+      "Safari clothing, field gear, batik-inspired textiles, wildlife T-shirts, mugs, bottles and framed photography prints by James Mbise. Shop the Safari Store.",
     path: "/safari-store",
-    image: "/photos/store/store-hero.jpg",
+    image: "/photos/store/hero-clothing.jpg",
   });
 
   useEffect(() => {
@@ -43,42 +44,7 @@ export function StoreHome() {
 
   return (
     <StoreLayout>
-      <section className="relative isolate overflow-hidden bg-store-forest">
-        <img
-          src="/photos/store/store-hero.jpg"
-          alt="A safari guide beside an open vehicle at sunset in the Tanzanian bush"
-          className="absolute inset-0 h-full w-full object-cover opacity-70"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-store-charcoal/80 via-store-charcoal/45 to-transparent" />
-        <div className={`${shell} relative flex min-h-[68vh] flex-col justify-end pb-14 pt-28 lg:min-h-[74vh] lg:pb-20`}>
-          <p className="label-caps text-store-sand">James Mbise · Safari Store</p>
-          <h1 className="store-display store-hero-type mt-4 max-w-3xl text-ivory">
-            Take the Wild
-            <br />
-            With You.
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/85 sm:text-lg">
-            Discover safari essentials, adventure clothing, batik-inspired textiles
-            and exclusive merchandise featuring original wildlife photography by
-            James Mbise.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              to="/safari-store/collections"
-              className={`${heroBtn} border-forest bg-forest text-ivory hover:border-forest-hover hover:bg-forest-hover`}
-            >
-              Shop Collection
-              <ArrowRight className="size-4" strokeWidth={1.75} />
-            </Link>
-            <Link
-              to="/shop"
-              className={`${heroBtn} border-ivory/45 text-ivory hover:border-ivory hover:bg-ivory/10`}
-            >
-              Explore Wildlife Prints
-            </Link>
-          </div>
-        </div>
-      </section>
+      <StoreHeroSlider />
 
       <DemoNotice catalogue={data?.catalogue ?? "demo"} />
 
