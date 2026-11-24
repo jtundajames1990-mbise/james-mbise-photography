@@ -14,3 +14,4 @@ vibe_images/
 .firestore-import/
 service-account*.json
 *-firebase-adminsdk-*.json
+.vercel/
