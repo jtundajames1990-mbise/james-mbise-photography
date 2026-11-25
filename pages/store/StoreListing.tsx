@@ -8,6 +8,7 @@ import { categoryName, storeCategories } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DemoNotice } from "@/components/store/DemoNotice";
+import { imageSources } from "@/lib/images";
 
 const SORTS = [
   { key: "featured", label: "Featured" },
@@ -129,7 +130,9 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
         <div className={`${shell} mt-8`}>
           <img
             src={info.banner}
+            {...imageSources(info.banner, "100vw")}
             alt={`${info.name} collection — hand-dyed batik cloth in indigo and ochre`}
+            decoding="async"
             className="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:aspect-[16/7]"
           />
           {info.story && (

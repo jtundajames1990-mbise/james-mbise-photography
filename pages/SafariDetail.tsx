@@ -5,8 +5,16 @@ import { ApiError, postJson, requestJson } from "@/lib/api";
 import { formatRange, parseItinerary, type SafariGroup } from "@/lib/content";
 import { money } from "@/data/works";
 import { btnPrimary, btnOutline, fieldClass, shell } from "@/lib/styles";
+import { usePageMeta } from "@/lib/meta";
+import { imageSources } from "@/lib/images";
 
 const OWNER_WHATSAPP = "255747534320";
+
+function excerpt(text: string) {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= 160) return normalized;
+  return `${normalized.slice(0, 160).replace(/\s+\S*$/, "")}…`;
+}
 
 export function SafariDetail({ slug }: { slug: string }) {
   const [group, setGroup] = useState<SafariGroup | null>(null);
@@ -23,8 +31,18 @@ export function SafariDetail({ slug }: { slug: string }) {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
+  usePageMeta({
+    title: group ? `${group.title} — Safari groups — James Mbise` : "Safari group — James Mbise",
+    description: group
+      ? `${excerpt(group.description.split(/\n{2,}/)[0])} — ${group.destination}, ${formatRange(group.start_date, group.end_date)}.`
+      : "Small-group photographic safaris in Tanzania with James Mbise.",
+    path: `/safaris/${slug}`,
+    image: group?.image ?? null,
+  });
+
   useEffect(() => {
     setLoading(true);
+    setGroup(null);
     setMissing(false);
     setLoadError("");
     const load = async () => {
@@ -154,7 +172,9 @@ export function SafariDetail({ slug }: { slug: string }) {
               <div className="overflow-hidden bg-secondary">
                 <img
                   src={group.image}
+                  {...imageSources(group.image, "(max-width: 1023px) 100vw, 60vw")}
                   alt=""
+                  decoding="async"
                   className="aspect-[16/10] w-full object-cover"
                   fetchPriority="high"
                 />

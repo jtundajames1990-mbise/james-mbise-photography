@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { Link } from "@/lib/router";
 import { shell } from "@/lib/styles";
+import { imageSources } from "@/lib/images";
 
 type Slide = {
   image: string;
@@ -143,6 +144,7 @@ export function StoreHeroSlider() {
           >
             <img
               src={slide.image}
+              {...imageSources(slide.image, "100vw")}
               alt={slide.alt}
               width={1600}
               height={900}

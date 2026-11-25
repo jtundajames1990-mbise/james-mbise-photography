@@ -15,6 +15,7 @@ import {
   type SizeKey,
 } from "@/data/works";
 import { WorkCard } from "@/components/site/WorkCard";
+import { imageSources } from "@/lib/images";
 import { btnPrimary, shell } from "@/lib/styles";
 import {
   Accordion,
@@ -94,7 +95,9 @@ export function Product({ slug }: { slug: string }) {
           <div className="img-zoom overflow-hidden bg-secondary">
             <img
               src={work.image}
+              {...imageSources(work.image, "(max-width: 1023px) 100vw, 55vw")}
               alt={`${work.title} — ${work.location}, ${work.year}`}
+              decoding="async"
               className={`w-full object-cover ${
                 work.orientation === "portrait" ? "aspect-[3/4]" : "aspect-[3/2]"
               }`}
@@ -102,8 +105,9 @@ export function Product({ slug }: { slug: string }) {
             />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            {work.title}, {work.year} — {work.location}. Archival pigment print.
-            Frame not included. © James Mbise — this preview may not be reproduced,
+            {work.title}, {work.year} — {work.location}. Archival pigment print.{" "}
+            {frame === "none" ? "Frame not included." : `${getFrame(frame).label} frame included.`}{" "}
+            © James Mbise — this preview may not be reproduced,
             redistributed or used for AI training.{" "}
             <Link to="/licensing" className="underline underline-offset-4 hover:text-foreground">
               Licensing

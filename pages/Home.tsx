@@ -6,6 +6,7 @@ import { requestJson } from "@/lib/api";
 import { formatRange, postDate, type JournalPost, type SafariGroup } from "@/lib/content";
 import { WorkCard } from "@/components/site/WorkCard";
 import { shell, btnOnImage, btnOutlineOnImage, btnOutline } from "@/lib/styles";
+import { imageSources } from "@/lib/images";
 
 const featured = works.filter((work) => work.featured);
 const prints = works.filter((work) => ["dunes", "chiaroscuro", "harvest"].includes(work.slug));
@@ -36,30 +37,32 @@ export function Home() {
         <div className="relative h-[82dvh] min-h-[560px] w-full overflow-hidden bg-deep">
           <img
             src="/photos/james-still-water.jpg"
+            {...imageSources("/photos/james-still-water.jpg", "100vw")}
             alt="Elephants drinking at a waterhole in Tarangire at sunrise"
             className="absolute inset-0 h-full w-full object-cover"
             fetchPriority="high"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-deep/90 via-deep/45 to-deep/25 sm:via-deep/15" />
           <div className="absolute inset-0 bg-gradient-to-r from-deep/65 via-deep/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0">
             <div className={`${shell} pb-14 lg:pb-20`}>
-              <p className="label-caps text-ivory/70">Selected work — Tanzania, 2023 to 2026</p>
+              <p className="label-caps text-ivory/70">Wildlife photography · Tanzania</p>
               <h1 className="font-display type-hero mt-4 max-w-4xl text-ivory">
-                Where the wild waits.
+                Wild Africa. Through My Lens.
               </h1>
-              <p className="mt-6 max-w-md text-base leading-relaxed text-ivory/85">
-                Wildlife photography by James Mbise. Stories from the Serengeti,
-                Ngorongoro, and the Tanzanian bush — editioned prints,
-                assignments, and field-tested camera rental from Arusha.
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-ivory/85">
+                Original wildlife photography from Tanzania, fine art prints made to order in
+                Arusha, and photography experiences for those who want to explore Africa through
+                the lens.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link to="/work" className={btnOnImage}>
-                  View the work
+                  Explore My Work
                   <ArrowRight className="size-4" />
                 </Link>
-                <Link to="/shop" className={btnOutlineOnImage}>
-                  Shop prints
+                <Link to="/safari-store" className={btnOutlineOnImage}>
+                  Visit Safari Store
                 </Link>
               </div>
             </div>
@@ -166,6 +169,37 @@ export function Home() {
         </p>
       </section>
 
+      <section className="border-y border-border bg-secondary/50">
+        <div className={`${shell} grid items-center gap-10 py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20`}>
+          <div>
+            <p className="label-caps text-store-gold">Safari Store</p>
+            <h2 className="font-display type-section mt-4">Field-ready pieces for the bush.</h2>
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-foreground/80">
+              Clothing, camera carry, drinkware and gifts selected for days in the field. Product
+              previews, prices and stock come from the store catalogue.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/safari-store" className={btnOutline}>
+                Browse the Safari Store <ArrowRight className="size-4" />
+              </Link>
+            </div>
+            <p className="mt-5 max-w-lg text-xs leading-relaxed text-muted-foreground">
+              Checkout runs in test mode. No payment is taken and nothing ships automatically.
+            </p>
+          </div>
+          <div className="img-zoom overflow-hidden bg-secondary">
+            <img
+              src="/photos/store/acacia-field-shirt.jpg"
+              {...imageSources("/photos/store/acacia-field-shirt.jpg", "(max-width: 1023px) 100vw, 50vw")}
+              alt="Acacia field shirt from the Safari Store"
+              className="aspect-[5/4] w-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        </div>
+      </section>
+
       <section className="bg-forest text-ivory">
         <div className={`${shell} grid gap-10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-24`}>
           <div>
@@ -256,7 +290,14 @@ export function Home() {
               <Link key={post.id} to={`/journal/${post.slug}`} className="group">
                 {post.image && (
                   <div className="img-zoom overflow-hidden bg-secondary">
-                    <img src={post.image} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                    <img
+                      src={post.image}
+                      {...imageSources(post.image, "(max-width: 767px) 100vw, 33vw")}
+                      alt=""
+                      className="aspect-[4/3] w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                 )}
                 <p className="label-caps mt-4 text-muted-foreground">{postDate(post)}</p>
@@ -300,9 +341,11 @@ export function Home() {
           <div className="img-zoom overflow-hidden bg-secondary">
             <img
               src="/photos/rental-canon-600.jpg"
+              {...imageSources("/photos/rental-canon-600.jpg", "(max-width: 1023px) 100vw, 50vw")}
               alt="Canon RF 600mm f/4 super-telephoto lens"
               className="aspect-square w-full object-cover"
               loading="lazy"
+              decoding="async"
             />
           </div>
         </div>
@@ -313,9 +356,11 @@ export function Home() {
           <div className="img-zoom overflow-hidden bg-secondary lg:order-1">
             <img
               src="/photos/james-atlas.jpg"
+              {...imageSources("/photos/james-atlas.jpg", "(max-width: 1023px) 100vw, 50vw")}
               alt="Matriarch — an elephant portrait in golden light"
               className="aspect-[4/5] w-full object-cover"
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div>

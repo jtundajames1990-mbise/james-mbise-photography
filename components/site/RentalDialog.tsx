@@ -92,13 +92,13 @@ export function RentalDialog({ item, onClose }: RentalDialogProps) {
           <div className="px-6 py-12 text-center sm:px-12">
             <p className="label-caps text-muted-foreground">Request {submitted.number}</p>
             <DialogTitle className="font-display type-section mt-4">
-              The {item.name} is pencilled in.
+              Your rental request is received.
             </DialogTitle>
             <DialogDescription className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
               {fmt(submitted.start)} to {fmt(submitted.end)} ({submitted.days}{" "}
-              {submitted.days === 1 ? "day" : "days"}). The request is in the
-              studio dashboard and I&apos;ll confirm availability by email within
-              one business day. No payment is taken online.
+              {submitted.days === 1 ? "day" : "days"}). The request is saved in
+              the studio dashboard. James will check availability and reply by
+              email; the dates are not reserved yet. No payment is taken online.
             </DialogDescription>
             <dl className="mx-auto mt-8 max-w-xs border-t border-border text-sm">
               <div className="flex items-center justify-between border-b border-border py-3">

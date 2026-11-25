@@ -920,6 +920,153 @@ expect(
   JSON.stringify(conflictingOwnerData),
 );
 
+// ---- variant reservation regressions ------------------------------------
+const variantFixture = {
+  id: crypto.randomUUID(),
+  slug: "smoke-variant-stock",
+  name: "Smoke Variant Stock",
+  category: "clothing",
+  summary: "A fixture for checking stock reservations by selected variant option.",
+  description: "Created by the smoke test to verify mixed-variant cart stock validation.",
+  price_tzs: 50000,
+  compare_at_tzs: null,
+  image: "/photos/james-ascent.jpg",
+  gallery: ["/photos/james-ascent.jpg"],
+  variants: [
+    {
+      id: "colour", label: "Colour", options: [
+        { id: "sand", label: "Sand", priceDelta: 0, stock: 6 },
+        { id: "forest", label: "Forest", priceDelta: 1000, stock: 8 },
+      ],
+    },
+    {
+      id: "size", label: "Size", options: [
+        { id: "m", label: "M", priceDelta: 0, stock: 3 },
+        { id: "l", label: "L", priceDelta: 2000, stock: 5 },
+      ],
+    },
+  ],
+  stock: 0,
+  sku: "JM-SMOKE-VARIANT",
+  featured: false,
+  demo: false,
+  status: "active",
+  design_id: null,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+};
+await seedRows("store_products", [variantFixture]);
+await seedRows("store_orders", [{
+  id: crypto.randomUUID(),
+  status: "awaiting_payment",
+  stock_committed: false,
+  items: [{
+    slug: variantFixture.slug,
+    qty: 2,
+    selections: { size: "m", colour: "sand" },
+  }],
+}]);
+
+const variantDetail = await call("GET", `/api/store/products/${variantFixture.slug}`);
+const variantOptionStock = Object.fromEntries(variantDetail.data.product.variants.map((group) => [
+  group.id,
+  Object.fromEntries(group.options.map((option) => [option.id, option.stock])),
+]));
+expect(
+  "pending reservations reduce only matching variant options",
+  variantDetail.status === 200 &&
+    variantOptionStock.colour.sand === 4 && variantOptionStock.colour.forest === 8 &&
+    variantOptionStock.size.m === 1 && variantOptionStock.size.l === 5 &&
+    variantDetail.data.product.stock === 1,
+  JSON.stringify(variantOptionStock),
+);
+
+const variantCheckout = (items) => call("POST", "/api/store/orders", {
+  key: crypto.randomUUID(),
+  name: "Variant Stock Test",
+  email: "variant-stock@example.com",
+  phone: "+255 700 222 333",
+  country: "Tanzania",
+  city: "Arusha",
+  address: "5 Ngome Road",
+  shippingZoneId: zone.data.zone.id,
+  paymentMethod: "card",
+  items,
+});
+const variantOrdersBefore = (await tableRows("store_orders")).length;
+const sharedOptionOversell = await variantCheckout([
+  { slug: variantFixture.slug, selections: { colour: "sand", size: "l" }, qty: 3 },
+  { slug: variantFixture.slug, selections: { size: "l", colour: "forest" }, qty: 3 },
+]);
+expect(
+  "mixed carts aggregate demand for a shared variant option",
+  sharedOptionOversell.status === 409 && sharedOptionOversell.data.error === "stock_unavailable",
+  JSON.stringify(sharedOptionOversell.data),
+);
+const requestedVariantOversell = await variantCheckout([
+  { slug: variantFixture.slug, selections: { colour: "sand", size: "m" }, qty: 2 },
+  { slug: variantFixture.slug, selections: { colour: "forest", size: "l" }, qty: 1 },
+]);
+expect(
+  "insufficient stock rejects only the requested variant",
+  requestedVariantOversell.status === 409 && requestedVariantOversell.data.error === "stock_unavailable" &&
+    (await tableRows("store_orders")).length === variantOrdersBefore,
+  JSON.stringify(requestedVariantOversell.data),
+);
+const unrelatedVariantOrder = await variantCheckout([
+  { slug: variantFixture.slug, selections: { colour: "forest", size: "l" }, qty: 1 },
+]);
+expect(
+  "an unrelated available variant remains purchasable",
+  unrelatedVariantOrder.status === 201 && unrelatedVariantOrder.data.order.subtotal === 53000,
+  JSON.stringify(unrelatedVariantOrder.data).slice(0, 300),
+);
+const mixedVariantOrder = await variantCheckout([
+  { slug: variantFixture.slug, selections: { size: "m", colour: "sand" }, qty: 1 },
+  { slug: variantFixture.slug, selections: { colour: "forest", size: "l" }, qty: 4 },
+]);
+expect(
+  "mixed-variant carts pass when each selected option has stock",
+  mixedVariantOrder.status === 201 && mixedVariantOrder.data.order.subtotal === 262000 &&
+    mixedVariantOrder.data.order.shipping === 0,
+  JSON.stringify(mixedVariantOrder.data).slice(0, 300),
+);
+
+const variantDetailAfter = await call("GET", `/api/store/products/${variantFixture.slug}`);
+const variantOptionStockAfter = Object.fromEntries(variantDetailAfter.data.product.variants.map((group) => [
+  group.id,
+  Object.fromEntries(group.options.map((option) => [option.id, option.stock])),
+]));
+expect(
+  "mixed-variant reservations leave unrelated option stock intact",
+  variantOptionStockAfter.colour.sand === 3 && variantOptionStockAfter.colour.forest === 3 &&
+    variantOptionStockAfter.size.m === 0 && variantOptionStockAfter.size.l === 0,
+  JSON.stringify(variantOptionStockAfter),
+);
+
+await seedRows("store_orders", [{
+  id: crypto.randomUUID(),
+  status: "awaiting_payment",
+  stock_committed: false,
+  items: [{ slug: "still-water-mug", qty: 2, selections: {} }],
+}]);
+const fallbackDetail = await call("GET", "/api/store/products/still-water-mug");
+expect(
+  "products without variants retain product-level reservations",
+  fallbackDetail.status === 200 && fallbackDetail.data.product.demo === true && fallbackDetail.data.product.stock === 16,
+  JSON.stringify(fallbackDetail.data.product),
+);
+const fallbackOversell = await variantCheckout([
+  { slug: "still-water-mug", selections: {}, qty: 9 },
+  { slug: "still-water-mug", selections: {}, qty: 8 },
+]);
+expect("product-level fallback still prevents overselling", fallbackOversell.status === 409 && fallbackOversell.data.error === "stock_unavailable");
+const fallbackOrder = await variantCheckout([
+  { slug: "still-water-mug", selections: {}, qty: 8 },
+  { slug: "still-water-mug", selections: {}, qty: 8 },
+]);
+expect("product-level fallback accepts exact remaining stock", fallbackOrder.status === 201, JSON.stringify(fallbackOrder.data).slice(0, 300));
+
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
 await firestoreHarness?.close();

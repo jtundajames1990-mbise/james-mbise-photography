@@ -30,7 +30,7 @@ function OrderSummary({ order }: { order: StoreOrder }) {
         </h1>
         <p className="mt-5 max-w-lg text-base leading-relaxed text-foreground/80">
           Order <span className="font-medium text-foreground">{order.number}</span> is saved with the
-          studio. A copy of the details goes to {order.customer.email}.
+          studio. Keep this page or the order number for your records.
         </p>
 
         <p className="mt-5 max-w-lg border border-store-gold/40 bg-store-sand/20 px-4 py-3 text-sm leading-relaxed">
@@ -190,7 +190,7 @@ export function StoreOrderConfirmationPage() {
               <p className="label-caps text-muted-foreground">Order lookup</p>
               <h1 className="font-display type-page mt-3">Find your order.</h1>
               <p className="mt-4 max-w-md text-base leading-relaxed text-foreground/80">
-                Enter the order number from your confirmation email and the email address used at
+                Enter the order number from your confirmation page and the email address used at
                 checkout.
               </p>
             </div>

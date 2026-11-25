@@ -20,22 +20,22 @@
 
 /* ————— Brand palette ————— */
 :root {
-  --brand-charcoal: #2e3631;
-  --brand-charcoal-deep: #252b28;
-  --brand-forest: #1a4330;
-  --brand-forest-hover: #276044;
-  --brand-ivory: #f4f1e9;
-  --brand-champagne: #c6a46a;
-  --brand-mist: #c4cac3;
-  --brand-line: #4a544c;
+  --brand-charcoal: #202522;
+  --brand-charcoal-deep: #171c19;
+  --brand-forest: #263d30;
+  --brand-forest-hover: #345743;
+  --brand-ivory: #f5f3ed;
+  --brand-champagne: #c6a568;
+  --brand-mist: #c9cec7;
+  --brand-line: #465149;
   --brand-white: #ffffff;
 
   --destructive: #d9776a;
-  --chart-1: #c6a46a;
-  --chart-2: #276044;
-  --chart-3: #c4cac3;
-  --chart-4: #4a544c;
-  --chart-5: #f4f1e9;
+  --chart-1: #c6a568;
+  --chart-2: #345743;
+  --chart-3: #c9cec7;
+  --chart-4: #465149;
+  --chart-5: #f5f3ed;
 }
 
 @theme inline {
@@ -293,10 +293,10 @@ body {
 
 /* ————— Safari Store palette ————— */
 @theme inline {
-  --color-store-forest: #173d2b;
-  --color-store-sand: #c6a46a;
-  --color-store-gold: #c6a46a;
-  --color-store-paper: #f2efe6;
+  --color-store-forest: #263d30;
+  --color-store-sand: #c6a568;
+  --color-store-gold: #c6a568;
+  --color-store-paper: #f5f3ed;
   --color-store-charcoal: #202522;
 }
 

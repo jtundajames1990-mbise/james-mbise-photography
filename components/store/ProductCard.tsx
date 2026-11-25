@@ -10,6 +10,7 @@ import {
   variantLabel,
   type StoreProduct,
 } from "@/data/store";
+import { imageSources } from "@/lib/images";
 
 export function ProductCard({ product, priority = false }: { product: StoreProduct; priority?: boolean }) {
   const { add } = useStoreCart();
@@ -32,8 +33,11 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
       >
         <img
           src={product.image}
-          alt={`${product.name} — design preview`}
+          {...imageSources(product.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw")}
+          alt={`${product.name}${product.demo ? " — design preview" : ""}`}
           loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
           className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]"
         />
         {product.demo && (

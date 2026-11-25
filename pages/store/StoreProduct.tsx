@@ -20,6 +20,7 @@ import {
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DemoNotice } from "@/components/store/DemoNotice";
+import { imageSources } from "@/lib/images";
 
 const PHOTOGRAPHY_CATEGORIES = new Set(["tshirts", "mugs", "bottles", "gifts"]);
 
@@ -50,8 +51,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
           description: product.description,
           image: product.image,
           sku: product.sku,
-          price: product.price,
-          stock: product.stock,
+          price: variantPrice(product, defaultSelections(product)),
+          stock: variantStock(product, defaultSelections(product)),
           category: categoryName(product.category),
         })
       : null,
@@ -192,11 +193,14 @@ export function StoreProductPage({ slug }: { slug: string }) {
           <div className="overflow-hidden bg-secondary">
             <img
               src={photos[activeImage] ?? product.image}
+              {...imageSources(photos[activeImage] ?? product.image, "(max-width: 1023px) 100vw, 55vw")}
               alt={
                 product.gallery.length
                   ? `${product.name} — view ${activeImage + 1}${product.demo ? " (design preview)" : ""}`
                   : `${product.name}${product.demo ? " — design preview" : ""}`
               }
+              decoding="async"
+              fetchPriority="high"
               className="aspect-[4/5] w-full object-cover"
             />
           </div>
@@ -213,7 +217,14 @@ export function StoreProductPage({ slug }: { slug: string }) {
                     index === activeImage ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img src={image} alt="" className="aspect-square w-full object-cover" />
+                  <img
+                    src={image}
+                    {...imageSources(image, "96px")}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-square w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -319,7 +330,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
                 max={maxQty}
                 value={qty}
                 onChange={(event) => {
-                  const next = Number(event.target.value);
+                  const next = Math.trunc(Number(event.target.value));
                   setQty(Number.isFinite(next) ? Math.min(Math.max(1, next), maxQty) : 1);
                 }}
                 aria-label="Quantity"

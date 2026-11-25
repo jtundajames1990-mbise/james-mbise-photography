@@ -35,6 +35,7 @@ import { Licensing } from "@/pages/Licensing";
 import { useImageGuard } from "@/lib/image-guard";
 import { trackPageView, initFirebase } from "@/lib/firebase";
 import { getWork } from "@/data/works";
+import { applyPageMeta } from "@/lib/meta";
 import { btnPrimary, shell } from "@/lib/styles";
 
 function NotFound() {
@@ -58,35 +59,56 @@ function Routes() {
   const previousPath = useRef(clean);
 
   let page = <NotFound />;
-  let title: string | null = "James Mbise — Wildlife Photography, Tanzania";
+  let title: string | null = "Page not found — James Mbise";
+  let description: string | undefined;
+  let image: string | null | undefined;
+  let indexable = false;
+  let managesMeta = false;
 
   if (clean === "/") {
     page = <Home />;
+    title = "James Mbise — Wildlife Photography, Tanzania";
+    description =
+      "Original wildlife photography from Tanzania, fine art prints made to order in Arusha, and photography experiences for those who want to explore Africa through the lens.";
+    indexable = true;
   } else if (clean === "/work") {
     page = <Work />;
     title = "Work — James Mbise";
+    description = "Explore original wildlife photography from Tanzania: elephants, big cats, birds and African landscapes by James Mbise.";
+    indexable = true;
   } else if (clean === "/shop") {
     page = <Shop />;
     title = "Prints — James Mbise";
+    description = "Collect signed, numbered fine-art wildlife prints by James Mbise, made to order in Arusha and shipped worldwide.";
+    indexable = true;
   } else if (clean.startsWith("/shop/")) {
     const slug = clean.slice("/shop/".length);
     const work = getWork(slug);
     page = <Product slug={slug} />;
     title = work ? `${work.title} — Prints — James Mbise` : "Print not found — James Mbise";
+    description = work ? `${work.blurb} Fine-art pigment print by James Mbise.` : undefined;
+    image = work?.image ?? null;
+    indexable = !!work;
   } else if (clean === "/journal") {
     page = <Journal />;
     title = "Field notes — James Mbise";
+    description = "Field notes and stories from the Tanzanian bush, written and photographed by James Mbise.";
+    indexable = true;
   } else if (clean.startsWith("/journal/")) {
     const slug = clean.slice("/journal/".length);
     page = <JournalPostPage slug={slug} />;
-    title = "Field notes — James Mbise";
+    managesMeta = true;
+    indexable = true;
   } else if (clean === "/safaris") {
     page = <Safaris />;
     title = "Safari groups — James Mbise";
+    description = "Small-group photographic safaris in Tanzania with James Mbise. View listed departures and request a place.";
+    indexable = true;
   } else if (clean.startsWith("/safaris/")) {
     const slug = clean.slice("/safaris/".length);
     page = <SafariDetail slug={slug} />;
-    title = "Safari group — James Mbise";
+    managesMeta = true;
+    indexable = true;
   } else if (clean.startsWith("/invoice/")) {
     const number = decodeURIComponent(clean.slice("/invoice/".length));
     page = <InvoicePage number={number} />;
@@ -94,15 +116,22 @@ function Routes() {
   } else if (clean === "/rentals") {
     page = <Rentals />;
     title = "Rentals — James Mbise";
+    description = "Rent field-tested safari cameras, telephoto lenses and camera accessories from James Mbise in Arusha, Tanzania.";
+    indexable = true;
   } else if (clean === "/about") {
     page = <About />;
     title = "About — James Mbise";
+    description = "Meet Tanzanian wildlife photographer James Mbise and his patient, field-led approach to photography from Arusha.";
+    indexable = true;
   } else if (clean === "/contact") {
     page = <Contact />;
     title = "Contact — James Mbise";
+    description = "Contact James Mbise in Arusha about prints, assignments, image licensing, camera rental or a photographic safari.";
+    indexable = true;
   } else if (clean === "/licensing") {
     page = <Licensing />;
-    title = "Image licensing — James Mbise";
+    managesMeta = true;
+    indexable = true;
   } else if (clean === "/checkout") {
     page = <Checkout />;
     title = "Checkout — James Mbise";
@@ -117,38 +146,43 @@ function Routes() {
     title = "Studio desk — James Mbise";
   } else if (clean === "/safari-store") {
     page = <StoreHome />;
-    title = null;
+    managesMeta = true;
+    indexable = true;
   } else if (clean === "/safari-store/collections") {
     page = <StoreCollections />;
-    title = null;
+    managesMeta = true;
+    indexable = true;
   } else if (clean.startsWith("/safari-store/category/")) {
     const category = clean.slice("/safari-store/category/".length);
     page = <StoreListing mode="category" category={category} />;
-    title = null;
+    managesMeta = true;
+    indexable = true;
   } else if (clean.startsWith("/safari-store/product/")) {
     const slug = clean.slice("/safari-store/product/".length);
     page = <StoreProductPage slug={slug} />;
-    title = null;
+    managesMeta = true;
+    indexable = true;
   } else if (clean === "/safari-store/search") {
     page = <StoreListing mode="search" />;
-    title = null;
+    managesMeta = true;
   } else if (clean === "/safari-store/cart") {
     page = <StoreCartPage />;
-    title = null;
+    managesMeta = true;
   } else if (clean === "/safari-store/checkout") {
     page = <StoreCheckoutPage />;
-    title = null;
+    managesMeta = true;
   } else if (clean === "/safari-store/order-confirmation") {
     page = <StoreOrderConfirmationPage />;
-    title = null;
+    managesMeta = true;
   } else if (clean === "/safari-store/shipping-returns") {
     page = <StoreShippingReturns />;
-    title = null;
+    managesMeta = true;
+    indexable = true;
   }
 
   useEffect(() => {
-    if (title) document.title = title;
-  }, [title]);
+    if (!managesMeta && title) applyPageMeta({ title, description, path: clean, image });
+  }, [title, description, clean, image, managesMeta]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void initFirebase(), 600);
@@ -163,27 +197,17 @@ function Routes() {
     return () => window.clearTimeout(timer);
   }, [clean]);
 
-  // Private or transactional routes should never be indexed.
   useEffect(() => {
-    const noindex =
-      clean === "/admin" ||
-      clean === "/account" ||
-      clean.startsWith("/invoice/") ||
-      clean === "/checkout" ||
-      clean === "/order/confirmation" ||
-      clean === "/safari-store/cart" ||
-      clean === "/safari-store/checkout" ||
-      clean === "/safari-store/order-confirmation";
     let tag = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!tag) {
       tag = document.createElement("meta");
       tag.name = "robots";
       document.head.appendChild(tag);
     }
-    tag.content = noindex
-      ? "noindex, nofollow, noarchive, noimageindex"
-      : "index, follow, max-image-preview:large, noai, noimageai";
-  }, [clean]);
+    tag.content = indexable
+      ? "index, follow, max-image-preview:large, noai, noimageai"
+      : "noindex, nofollow, noarchive, noimageindex";
+  }, [clean, indexable]);
 
   return page;
 }

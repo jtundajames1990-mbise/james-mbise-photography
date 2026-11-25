@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { shell, btnPrimary, fieldClass } from "@/lib/styles";
 import { ApiError, postJson } from "@/lib/api";
+import { useRouter } from "@/lib/router";
+import { getWork } from "@/data/works";
 
 const topics = [
   "Print inquiry",
@@ -12,9 +14,26 @@ const topics = [
 ];
 
 export function Contact() {
+  const { search } = useRouter();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [topic, setTopic] = useState(topics[0]);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const requestedTopic = params.get("topic");
+    if (requestedTopic && topics.includes(requestedTopic)) setTopic(requestedTopic);
+    const image = params.get("image");
+    if (!image) return;
+    const work = getWork(image);
+    const title = work?.title ?? image;
+    setTopic("Image licensing");
+    setMessage(
+      `I’d like to discuss licensing “${title}”${work ? ` (${work.slug})` : ""}.\n\nIntended use:\nMedia or platform:\nTerritory:\nDuration:`,
+    );
+  }, [search]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -113,9 +132,9 @@ export function Contact() {
                 Message received
               </p>
               <p className="mt-4 text-sm leading-relaxed text-foreground/80">
-                Your message is in the studio inbox and James has been alerted.
-                Replies come to the email address you left — usually within two
-                working days. For anything urgent, call or message{" "}
+                Your message is saved in the studio dashboard. Replies come to
+                the email address you left — usually within two working days. For
+                anything urgent, call or message{" "}
                 <a
                   href="https://wa.me/255747534320"
                   target="_blank"
@@ -184,10 +203,16 @@ export function Contact() {
                 <label htmlFor="topic" className="label-caps mb-2 block">
                   Topic
                 </label>
-                <select id="topic" name="topic" className={fieldClass} defaultValue={topics[0]}>
-                  {topics.map((topic) => (
-                    <option key={topic} value={topic}>
-                      {topic}
+                <select
+                  id="topic"
+                  name="topic"
+                  className={fieldClass}
+                  value={topic}
+                  onChange={(event) => setTopic(event.target.value)}
+                >
+                  {topics.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
                     </option>
                   ))}
                 </select>
@@ -203,6 +228,8 @@ export function Contact() {
                   required
                   rows={7}
                   maxLength={4000}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
                   className={`${fieldClass} h-auto resize-y py-3`}
                   placeholder="Tell me what you have in mind"
                 />

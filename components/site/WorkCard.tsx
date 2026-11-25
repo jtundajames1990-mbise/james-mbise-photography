@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/lib/router";
 import { money, type Work } from "@/data/works";
+import { imageSources } from "@/lib/images";
 
 type Props = {
   work: Work;
@@ -27,13 +28,18 @@ export function WorkCard({
       ? "aspect-[3/4]"
       : "aspect-[3/2]";
 
+  const sources = imageSources(work.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw");
+
   const body = (
     <>
       <div className={`img-zoom relative overflow-hidden bg-secondary ${aspect}`}>
         <img
           src={work.image}
+          {...sources}
           alt={`${work.title} — ${work.location}, ${work.year}`}
           loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
           className="h-full w-full object-cover"
         />
         <div className="pointer-events-none absolute inset-0 bg-deep/0 group-hover:bg-deep/15" />

@@ -4,8 +4,11 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /account
 Disallow: /invoice/
 Disallow: /checkout
+Disallow: /order/confirmation
+Disallow: /safari-store/search
 Disallow: /safari-store/checkout
 Disallow: /safari-store/cart
 Disallow: /safari-store/order-confirmation

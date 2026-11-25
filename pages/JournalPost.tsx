@@ -4,6 +4,8 @@ import { Link } from "@/lib/router";
 import { ApiError, requestJson } from "@/lib/api";
 import { postBlocks, postDate, type JournalPost } from "@/lib/content";
 import { btnPrimary, btnOutline, shell } from "@/lib/styles";
+import { usePageMeta } from "@/lib/meta";
+import { imageSources } from "@/lib/images";
 
 export function JournalPostPage({ slug }: { slug: string }) {
   const [post, setPost] = useState<JournalPost | null>(null);
@@ -11,8 +13,28 @@ export function JournalPostPage({ slug }: { slug: string }) {
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
 
+  usePageMeta({
+    title: post ? `${post.title} — Field notes — James Mbise` : "Field notes — James Mbise",
+    description: post?.excerpt || "Field notes and stories from the Tanzanian bush by James Mbise.",
+    path: `/journal/${slug}`,
+    image: post?.image ?? null,
+    jsonLd: post
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: post.title,
+          description: post.excerpt || post.body?.slice(0, 180) || "Field note by James Mbise.",
+          image: post.image ? [post.image] : undefined,
+          datePublished: post.published_at || post.created_at,
+          author: { "@type": "Person", name: "James Mbise" },
+          publisher: { "@type": "Organization", name: "James Mbise Photography" },
+        }
+      : null,
+  });
+
   useEffect(() => {
     setLoading(true);
+    setPost(null);
     setMissing(false);
     setError("");
     const load = async () => {
@@ -96,7 +118,9 @@ export function JournalPostPage({ slug }: { slug: string }) {
           <div className="mx-auto mt-10 max-w-6xl overflow-hidden bg-secondary">
             <img
               src={post.image}
+              {...imageSources(post.image, "(max-width: 1152px) 100vw, 1152px")}
               alt=""
+              decoding="async"
               className="max-h-[72vh] w-full object-cover"
               fetchPriority="high"
             />

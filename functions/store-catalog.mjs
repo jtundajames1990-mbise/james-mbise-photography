@@ -289,9 +289,9 @@ export const DEMO_PRODUCTS = [
     slug: 'crossing-tee',
     name: 'The Crossing T-Shirt',
     category: 'tshirts',
-    summary: 'Wide front print of the Mara River crossing.',
+    summary: 'Wide back print of the Mara River crossing.',
     description:
-      'A boxy cotton tee with The Crossing printed edge-to-edge across the front, leaving the back clean. The design features original wildlife photography by James Mbise, printed to order.',
+      'A boxy cotton tee with The Crossing printed edge-to-edge across the back, leaving the front clean. The design features original wildlife photography by James Mbise, printed to order.',
     price_tzs: 68000,
     image: '/photos/store/crossing-tee.jpg',
     gallery: ['/photos/store/crossing-tee.jpg'],

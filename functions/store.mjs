@@ -45,6 +45,13 @@ export function storeApplication(deps) {
     const image = optionalText(value, 500);
     return image && /^(https:\/\/|\/photos\/|\/uploads\/)[^\s]+$/.test(image) ? image : null;
   };
+  const selectionEntries = (selections) => {
+    if (!selections || typeof selections !== 'object' || Array.isArray(selections)) return [];
+    return Object.entries(selections)
+      .filter(([groupId, optionId]) => groupId && typeof optionId === 'string' && optionId)
+      .sort(([left], [right]) => left.localeCompare(right));
+  };
+  const variantReservationKey = (slug, groupId, optionId) => JSON.stringify([slug, groupId, optionId]);
 
   // ---- catalogue ---------------------------------------------------------
   async function liveProducts() {
@@ -58,7 +65,12 @@ export function storeApplication(deps) {
       if (order.stock_committed || !OPEN_STATUSES.includes(order.status)) continue;
       for (const item of Array.isArray(order.items) ? order.items : []) {
         if (!item || typeof item.slug !== 'string') continue;
-        reserved.set(item.slug, (reserved.get(item.slug) || 0) + (Number(item.qty) || 0));
+        const qty = Number(item.qty) || 0;
+        reserved.set(item.slug, (reserved.get(item.slug) || 0) + qty);
+        for (const [groupId, optionId] of selectionEntries(item.selections)) {
+          const key = variantReservationKey(item.slug, groupId, optionId);
+          reserved.set(key, (reserved.get(key) || 0) + qty);
+        }
       }
     }
     return reserved;
@@ -82,16 +94,19 @@ export function storeApplication(deps) {
   }
 
   function publicProduct(product, reserved = new Map()) {
-    const held = reserved.get(product.slug) || 0;
+    const productHeld = reserved.get(product.slug) || 0;
     const variants = (Array.isArray(product.variants) ? product.variants : []).map((group) => ({
       id: group.id,
       label: group.label,
-      options: (group.options || []).map((option) => ({
-        id: option.id,
-        label: option.label,
-        priceDelta: option.priceDelta,
-        stock: Math.max(0, option.stock - held),
-      })),
+      options: (group.options || []).map((option) => {
+        const held = reserved.get(variantReservationKey(product.slug, group.id, option.id)) || 0;
+        return {
+          id: option.id,
+          label: option.label,
+          priceDelta: option.priceDelta,
+          stock: Math.max(0, option.stock - held),
+        };
+      }),
     }));
     return {
       id: product.id,
@@ -105,7 +120,7 @@ export function storeApplication(deps) {
       image: product.image,
       gallery: Array.isArray(product.gallery) ? product.gallery : [],
       variants,
-      stock: Math.max(0, minimumStock(product) - held),
+      stock: variants.length ? minimumStock({ variants }) : Math.max(0, product.stock - productHeld),
       sku: product.sku,
       featured: product.featured === true,
       demo: product.demo === true,
@@ -119,19 +134,29 @@ export function storeApplication(deps) {
   function selectionStock(product, selections) {
     const chosen = selections && typeof selections === 'object' ? selections : {};
     if (!Array.isArray(product.variants) || product.variants.length === 0) {
-      return { stock: product.stock, priceDelta: 0, labels: [] };
+      return {
+        stock: product.stock,
+        priceDelta: 0,
+        labels: [],
+        selections: {},
+        stockByVariant: [[product.slug, product.stock]],
+      };
     }
     let stock = Infinity;
     let priceDelta = 0;
     const labels = [];
+    const canonical = {};
+    const stockByVariant = [];
     for (const group of product.variants) {
       const option = (group.options || []).find((item) => item.id === chosen[group.id]);
       if (!option) return null;
+      canonical[group.id] = option.id;
       stock = Math.min(stock, option.stock);
+      stockByVariant.push([variantReservationKey(product.slug, group.id, option.id), option.stock]);
       priceDelta += Number(option.priceDelta) || 0;
       labels.push(option.label);
     }
-    return { stock: Number.isFinite(stock) ? stock : 0, priceDelta, labels };
+    return { stock: Number.isFinite(stock) ? stock : 0, priceDelta, labels, selections: canonical, stockByVariant };
   }
 
   function unitPrice(product, selections) {
@@ -570,15 +595,18 @@ export function storeApplication(deps) {
         const selections = raw?.selections && typeof raw.selections === 'object' ? raw.selections : {};
         const match = selectionStock(product, selections);
         if (!match) fail('invalid_input', 400);
-        demand.set(product.slug, (demand.get(product.slug) || 0) + qty);
-        if (match.stock - (reserved.get(product.slug) || 0) < demand.get(product.slug)) fail('stock_unavailable', 409);
+        for (const [key, variantStock] of match.stockByVariant) {
+          const nextDemand = (demand.get(key) || 0) + qty;
+          if (variantStock - (reserved.get(key) || 0) < nextDemand) fail('stock_unavailable', 409);
+          demand.set(key, nextDemand);
+        }
         items.push({
           slug: product.slug,
           name: product.name,
           image: product.image,
           price: product.price_tzs + match.priceDelta,
           qty,
-          selections,
+          selections: match.selections,
           variantLabel: match.labels.join(' · '),
           demo: product.demo === true,
         });

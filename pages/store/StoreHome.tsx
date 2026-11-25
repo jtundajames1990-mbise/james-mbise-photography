@@ -9,6 +9,7 @@ import { StoreLayout } from "@/components/store/StoreLayout";
 import { StoreHeroSlider } from "@/components/store/StoreHeroSlider";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DemoNotice } from "@/components/store/DemoNotice";
+import { imageSources } from "@/lib/images";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 
 const heroBtn =
@@ -71,8 +72,10 @@ export function StoreHome() {
             >
               <img
                 src={category.image}
+                {...imageSources(category.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw")}
                 alt=""
                 loading={index < 3 ? "eager" : "lazy"}
+                decoding="async"
                 className="aspect-[5/4] w-full object-cover opacity-90 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-100"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-store-charcoal/85 via-store-charcoal/15 to-transparent" />
@@ -91,7 +94,7 @@ export function StoreHome() {
         <div className={`${shell} py-16 lg:py-20`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="label-caps text-muted-foreground">Best sellers</p>
+              <p className="label-caps text-muted-foreground">Featured pieces</p>
               <h2 className="font-display type-section mt-2">Field favourites.</h2>
             </div>
             <Link
@@ -175,14 +178,18 @@ export function StoreHome() {
           <div className="order-1 grid grid-cols-2 gap-3 lg:order-2">
             <img
               src="/photos/store/matriarch-tee.jpg"
+              {...imageSources("/photos/store/matriarch-tee.jpg", "(max-width: 1023px) 50vw, 25vw")}
               alt="Matriarch T-shirt printed with an elephant portrait by James Mbise"
               loading="lazy"
+              decoding="async"
               className="aspect-[3/4] w-full object-cover"
             />
             <img
               src="/photos/store/still-water-mug.jpg"
+              {...imageSources("/photos/store/still-water-mug.jpg", "(max-width: 1023px) 50vw, 25vw")}
               alt="Still Water mug printed with elephants at a Tarangire waterhole"
               loading="lazy"
+              decoding="async"
               className="mt-10 aspect-[3/4] w-full object-cover"
             />
           </div>
@@ -215,8 +222,10 @@ export function StoreHome() {
             <figure key={item.title} className="group">
               <img
                 src={item.image}
+                {...imageSources(item.image, "(max-width: 767px) 100vw, 33vw")}
                 alt=""
                 loading="lazy"
+                decoding="async"
                 className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:opacity-90"
               />
               <figcaption className="mt-4">

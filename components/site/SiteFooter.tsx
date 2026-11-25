@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/site/BrandMark";
 const links = [
   { to: "/work", label: "Work" },
   { to: "/shop", label: "Prints" },
+  { to: "/safari-store", label: "Safari Store" },
   { to: "/safaris", label: "Safari groups" },
   { to: "/journal", label: "Field notes" },
   { to: "/rentals", label: "Rentals" },
@@ -69,6 +70,22 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
+                to="/safari-store/shipping-returns"
+                className="underline underline-offset-4 hover:text-champagne"
+              >
+                Shipping &amp; returns
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/account"
+                className="underline underline-offset-4 hover:text-champagne"
+              >
+                Your account
+              </Link>
+            </li>
+            <li>
+              <Link
                 to="/admin"
                 className="text-xs text-mist underline underline-offset-4 hover:text-champagne"
               >
@@ -81,7 +98,7 @@ export function SiteFooter() {
 
       <div className="border-t border-line">
         <div
-          className={`${shell} flex flex-col justify-between gap-2 pb-24 pt-5 text-xs text-mist sm:flex-row sm:pb-5 lg:pr-24`}
+          className={`${shell} flex flex-col justify-between gap-2 pb-28 pt-5 text-xs text-mist sm:flex-row lg:pb-8 lg:pr-28`}
         >
           <p>
             © {new Date().getFullYear()} James Mbise. All photographs are original works —

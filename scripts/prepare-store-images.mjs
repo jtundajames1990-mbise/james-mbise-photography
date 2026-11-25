@@ -2,13 +2,15 @@
 // public/photos/store. These are product renders, so they carry the copyright
 // EXIF fields but no tiled overlay — a watermark would obscure the garment.
 // Re-run with --force after replacing a source image.
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SOURCE = path.join(ROOT, "vibe_images");
 const OUTPUT = path.join(ROOT, "public/photos/store");
+const PHOTO_ROOT = path.join(ROOT, "public/photos");
+const RESPONSIVE_WIDTHS = [480, 960, 1440];
 const MAX_EDGE = 1280;
 const QUALITY = 80;
 const SITE = "jamesmbise.photo";
@@ -159,8 +161,32 @@ for (const [name, file] of product) {
   }
 }
 
+async function prepareResponsive(force) {
+  const files = await readdir(PHOTO_ROOT, { recursive: true });
+  let written = 0;
+  let bytes = 0;
+  for (const relative of files) {
+    if (!relative.endsWith(".jpg")) continue;
+    const input = path.join(PHOTO_ROOT, relative);
+    for (const width of RESPONSIVE_WIDTHS) {
+      const output = input.replace(/\.jpg$/, `-${width}.webp`);
+      if (!force && (await newerThan(input, output))) continue;
+      await sharp(input, { failOn: "error" })
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .withMetadata({ orientation: 1 })
+        .webp({ quality: 80, effort: 5 })
+        .toFile(output);
+      written += 1;
+      bytes += (await stat(output)).size;
+    }
+  }
+  return { written, bytes };
+}
+
+const responsive = await prepareResponsive(force);
 console.log(
-  generated
-    ? `store previews: ${generated} written (${Math.round(total / 1024)} KB)`
-    : "store previews up to date",
+  generated || responsive.written
+    ? `store previews: ${generated} written (${Math.round(total / 1024)} KB); responsive images: ${responsive.written} written (${Math.round(responsive.bytes / 1024)} KB)`
+    : "store previews and responsive images up to date",
 );

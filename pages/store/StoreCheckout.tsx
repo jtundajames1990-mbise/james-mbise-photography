@@ -48,6 +48,7 @@ export function StoreCheckoutPage() {
   const { lines, subtotal, count, clear } = useStoreCart();
   const [form, setForm] = useState<Form>(EMPTY);
   const [zones, setZones] = useState<StoreZone[]>([]);
+  const [shippingLoading, setShippingLoading] = useState(true);
   const [countries, setCountries] = useState<string[]>(["Tanzania"]);
   const [code, setCode] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discount: number; kind: string; amount: number } | null>(null);
@@ -70,8 +71,9 @@ export function StoreCheckoutPage() {
         if (!alive) return;
         setZones(data.zones);
         if (data.countries.length) setCountries(data.countries);
+        setShippingLoading(false);
       })
-      .catch(() => undefined);
+      .catch(() => setShippingLoading(false));
     return () => {
       alive = false;
     };
@@ -303,7 +305,9 @@ export function StoreCheckoutPage() {
 
             <section>
               <h2 className="label-caps border-b border-border pb-3">Shipping method</h2>
-              {availableZones.length === 0 ? (
+              {shippingLoading ? (
+                <p className="mt-4 text-sm text-muted-foreground" role="status">Checking delivery options…</p>
+              ) : availableZones.length === 0 ? (
                 <p className="mt-4 border border-border bg-secondary/50 px-4 py-4 text-sm leading-relaxed">
                   Shipping to {form.country || "that destination"} has not been configured yet.
                   Write to{" "}
