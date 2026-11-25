@@ -275,6 +275,8 @@ export function Admin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState("");
   const [mode, setMode] = useState<"login" | "setup" | "reset">("login");
 
   const loadSession = useCallback(async () => {
@@ -287,10 +289,14 @@ export function Admin() {
         email: typeof data.email === "string" ? data.email : "",
         recoveryCodesLeft: typeof data.recoveryCodesLeft === "number" ? data.recoveryCodesLeft : 0,
         createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
+        demo: data.demo === true,
+        readOnly: data.readOnly === true,
+        expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : "",
       };
       setSession(next);
       setError("");
       setErrorCode("");
+      setDemoError("");
       setMode(next.configured ? "login" : "setup");
     } catch (err) {
       setError((err as ApiError).message);
@@ -303,6 +309,19 @@ export function Admin() {
   useEffect(() => {
     void loadSession();
   }, [loadSession]);
+
+  const startDemo = async () => {
+    setDemoBusy(true);
+    setDemoError("");
+    try {
+      await studioPost("/api/studio/demo", {});
+      await loadSession();
+    } catch (cause) {
+      setDemoError(cause instanceof ApiError ? cause.message : "The demo could not be opened. Please try again.");
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   const signOut = async () => {
     try {
@@ -357,20 +376,30 @@ export function Admin() {
         <button type="button" onClick={() => void loadSession()} className={`${btnPrimary} mt-8 self-start`}>
           Try again
         </button>
+        <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       </main>
     );
   }
 
   if (session.signedIn) {
     const me: Me = {
-      name: "",
+      name: session.demo ? "Demo studio" : "",
       picture: "",
       isAdmin: true,
       claimed: true,
       email: session.email || "",
-      whatsapp: "255747534320",
+      whatsapp: session.demo ? "255700000000" : "255747534320",
     };
-    return <StudioDesk me={me} recoveryCodesLeft={session.recoveryCodesLeft ?? 0} onSignOut={signOut} />;
+    return (
+      <StudioDesk
+        me={me}
+        recoveryCodesLeft={session.recoveryCodesLeft ?? 0}
+        onSignOut={signOut}
+        demo={session.demo}
+        readOnly={session.readOnly}
+        expiresAt={session.expiresAt}
+      />
+    );
   }
 
   if (!session.configured || mode === "setup") {
@@ -404,6 +433,7 @@ export function Admin() {
         ) : (
           <SetupWizard onReady={() => void loadSession()} />
         )}
+        <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       </AccessShell>
     );
   }
@@ -425,6 +455,7 @@ export function Admin() {
       lead="Orders, invoices, chats, the journal and the Safari Store are private to the studio. Your password is checked by Firebase, then the desk asks for a code from your authenticator app."
     >
       <LoginPanel onSignedIn={() => void loadSession()} />
+      <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <button
           type="button"
@@ -448,7 +479,25 @@ type StudioSession = {
   email: string;
   recoveryCodesLeft: number;
   createdAt: string;
+  demo: boolean;
+  readOnly: boolean;
+  expiresAt: string;
 };
+
+function DemoAccess({ onStart, busy, error }: { onStart: () => void; busy: boolean; error: string }) {
+  return (
+    <div className="mt-8 border border-champagne/60 bg-secondary/40 p-4">
+      <p className="label-caps text-muted-foreground">Temporary preview</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Open the studio desk with sample data only. Live records and changes are disabled.
+      </p>
+      <button type="button" onClick={onStart} disabled={busy} className={`${btnPrimary} mt-4 self-start disabled:opacity-50`}>
+        {busy ? "Opening demo…" : "Open read-only demo"}
+      </button>
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
 
 function AccessShell({
   title,
@@ -555,11 +604,14 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
   const [emailVerified, setEmailVerified] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const ownerSignInUrl = `/__qoder_auth/start?return_path=${encodeURIComponent("/admin")}`;
 
   const start = async () => {
     setBusy(true);
     setError("");
+    setErrorCode("");
     try {
       const data = await studioPost("/api/studio/setup/start", {});
       setSecret(String(data.secret ?? ""));
@@ -567,6 +619,7 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
       setStep("verify");
     } catch (err) {
       setError(authErrorMessage(err));
+      setErrorCode(err instanceof ApiError ? err.code : "");
     } finally {
       setBusy(false);
     }
@@ -575,6 +628,7 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
   const complete = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
+    setErrorCode("");
     if (password.length < 12) {
       setError("Choose a password with at least 12 characters.");
       return;
@@ -603,6 +657,7 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
       setEmailVerified(data.emailVerified === true);
     } catch (err) {
       setError(authErrorMessage(err));
+      setErrorCode(err instanceof ApiError ? err.code : "");
     } finally {
       setBusy(false);
     }
@@ -612,11 +667,13 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     setBusy(true);
     setNotice("");
     setError("");
+    setErrorCode("");
     try {
       await firebaseSendVerification();
       setNotice("Verification email sent. Open the link, then continue to the desk.");
     } catch (err) {
       setError(authErrorMessage(err));
+      setErrorCode(err instanceof ApiError ? err.code : "");
     } finally {
       setBusy(false);
     }
@@ -665,6 +722,11 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
           <li>4. Open the Firebase verification email sent to that address.</li>
         </ol>
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+        {errorCode === "owner_signin_required" && (
+          <a href={ownerSignInUrl} className={`${btnPrimary} mt-4 inline-flex items-center gap-2 self-start`}>
+            <LogIn className="size-4" strokeWidth={1.5} /> Confirm owner sign-in again
+          </a>
+        )}
         <button type="button" onClick={() => void start()} disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
           {busy ? "Preparing the key…" : "Begin setup"}
         </button>
@@ -732,6 +794,11 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
         placeholder="000000"
       />
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      {errorCode === "owner_signin_required" && (
+        <a href={ownerSignInUrl} className={`${btnPrimary} mt-4 inline-flex items-center gap-2 self-start`}>
+          <LogIn className="size-4" strokeWidth={1.5} /> Confirm owner sign-in again
+        </a>
+      )}
       <button type="submit" disabled={busy} className={`${btnPrimary} mt-6 w-full`}>
         {busy ? "Verifying…" : "Finish setup"}
       </button>
@@ -901,10 +968,16 @@ function StudioDesk({
   me,
   recoveryCodesLeft,
   onSignOut,
+  demo,
+  readOnly,
+  expiresAt,
 }: {
   me: Me;
   recoveryCodesLeft: number;
   onSignOut: () => Promise<void>;
+  demo: boolean;
+  readOnly: boolean;
+  expiresAt: string;
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -942,7 +1015,7 @@ function StudioDesk({
     { key: "security" as const, label: "Security", icon: Fingerprint },
     { key: "alerts" as const, label: "Alerts", icon: Bell },
     { key: "account" as const, label: "Account", icon: ShieldCheck },
-  ];
+  ].filter((item) => !demo || (item.key !== "security" && item.key !== "account"));
 
   return (
     <main className={`${shell} py-10 lg:py-14`}>
@@ -953,7 +1026,9 @@ function StudioDesk({
             The studio, in order.
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Signed in as {me.name || "studio owner"} · {me.email} · 2-step verification on
+            {demo
+              ? `Demo studio · ${me.email}${expiresAt ? ` · expires ${fmtTime(expiresAt)}` : ""}`
+              : `Signed in as ${me.name || "studio owner"} · ${me.email} · 2-step verification on`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -980,6 +1055,15 @@ function StudioDesk({
           </button>
         </div>
       </header>
+
+      {readOnly && (
+        <div className="mt-6 border border-champagne/60 bg-secondary/50 px-5 py-4 text-sm">
+          <p className="label-caps text-foreground">Read-only demo — sample data only</p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">
+            Live records and changes are disabled. Buttons that normally edit the desk will be rejected by the server.
+          </p>
+        </div>
+      )}
 
       {overview && (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1122,7 +1206,7 @@ function OverviewPanel({
       <section className="lg:col-span-2">
         <SectionTitle
           title="Alerts"
-          hint={`Forward any alert to ${me.email} or WhatsApp +255 747 534 320`}
+          hint={`Forward any alert to ${me.email} or WhatsApp +${me.whatsapp.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4")}`}
         />
         <ul className="border border-border">
           {overview.alerts.length === 0 && (

@@ -267,6 +267,27 @@ expect("desk starts unconfigured", deskBefore.status === 200 && deskBefore.data.
 const unauthorized = await call("GET", "/api/admin/overview");
 expect("desk routes closed without a session", unauthorized.status === 401 && unauthorized.data.error === "login_required", JSON.stringify(unauthorized.data));
 
+const demoLogin = await call("POST", "/api/studio/demo", {});
+expect("demo login issues a short demo cookie", demoLogin.status === 200 && demoLogin.data.demo === true && demoLogin.data.readOnly === true && sessionCookie.startsWith("studio_session=demo."), JSON.stringify(demoLogin.data));
+const demoSession = await call("GET", "/api/studio/session");
+expect("demo session is clearly marked", demoSession.status === 200 && demoSession.data.signedIn === true && demoSession.data.demo === true && demoSession.data.readOnly === true, JSON.stringify(demoSession.data));
+const demoOverview = await call("GET", "/api/admin/overview");
+expect("demo overview uses sample records", demoOverview.status === 200 && demoOverview.data.demo === true && demoOverview.data.recentOrders?.[0]?.customer_name === "Amina Demo", JSON.stringify(demoOverview.data));
+const demoStore = await call("GET", "/api/admin/store/summary");
+expect("demo store summary contains no live totals", demoStore.status === 200 && demoStore.data.catalogue === "demo" && demoStore.data.revenue === 113000, JSON.stringify(demoStore.data));
+const demoSecurity = await call("GET", "/api/admin/security");
+expect("demo security route does not expose live events", demoSecurity.status === 200 && demoSecurity.data.demo === true && demoSecurity.data.events?.length === 0, JSON.stringify(demoSecurity.data));
+const demoWrite = await call("PATCH", `/api/admin/orders/33333333-3333-4333-8333-333333333333`, { status: "confirmed" });
+expect("demo rejects live admin writes", demoWrite.status === 403 && demoWrite.data.error === "demo_read_only", JSON.stringify(demoWrite.data));
+const demoCustomer = await call("GET", "/api/invoices/INV-DEMO1234");
+expect("demo blocks invoice lookup", demoCustomer.status === 403 && demoCustomer.data.error === "demo_read_only", JSON.stringify(demoCustomer.data));
+const demoPublic = await call("GET", "/api/posts");
+expect("public GET routes remain available in demo", demoPublic.status === 200 && Array.isArray(demoPublic.data.posts), JSON.stringify(demoPublic.data));
+const demoLogout = await call("POST", "/api/studio/logout", {});
+expect("demo sign out clears the demo cookie", demoLogout.status === 200 && sessionCookie === "studio_session=", JSON.stringify(demoLogout.data));
+const demoClosed = await call("GET", "/api/admin/overview");
+expect("demo admin closes after sign out", demoClosed.status === 401 && demoClosed.data.error === "login_required", JSON.stringify(demoClosed.data));
+
 const setupStart = await call("POST", "/api/studio/setup/start", {});
 expect("setup issues a one-time key", setupStart.status === 200 && /^[A-Z2-7]{32}$/.test(setupStart.data.secret || ""), JSON.stringify(setupStart.data));
 const totpSecret = setupStart.data.secret;
@@ -876,6 +897,27 @@ expect(
   "safe defaults served without the security migration",
   degradedSettings.status === 200 && degradedSettings.data.watermark?.baked === true,
   JSON.stringify(degradedSettings.data),
+);
+
+const conflictingOwnerHandle = application({
+  db: new FakeDb(),
+  requireUser: () => { throw new BackendError("identity_conflict", 409); },
+  verifyIdToken,
+  BackendError,
+});
+const conflictingOwnerRequest = new Request("https://localhost/functions/v1/app/api/studio/setup/start", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "x-studio-request": "1" },
+  body: "{}",
+});
+const conflictingOwnerResponse = await conflictingOwnerHandle({ request: conflictingOwnerRequest }).catch((error) =>
+  Response.json({ ok: false, error: error.code }, { status: error.status || 500 }),
+);
+const conflictingOwnerData = await conflictingOwnerResponse.json();
+expect(
+  "stale owner identity asks for re-authentication",
+  conflictingOwnerResponse.status === 401 && conflictingOwnerData.error === "owner_signin_required",
+  JSON.stringify(conflictingOwnerData),
 );
 
 const failed = checks.filter((check) => !check.ok);

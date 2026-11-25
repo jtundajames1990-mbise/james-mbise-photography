@@ -97,6 +97,12 @@ for (let index = 0; index < 340; index += 1) {
 const allPosts = rows(await db.from("posts").select("id").limit(1000));
 expect("lists more than one page", allPosts.length === 340);
 
+const bulkRecords = [{ id: "bulk-a", title: "A" }, { id: "bulk-b", title: "B" }];
+const bulkFirst = await db.createRows("bulk_items", bulkRecords);
+const bulkSecond = await db.createRows("bulk_items", bulkRecords);
+expect("bulk create writes a batch", bulkFirst.copied === 2 && harness.rows("bulk_items").length === 2);
+expect("bulk create skips existing documents", bulkSecond.copied === 0 && bulkSecond.present === 2);
+
 const health = await db.health();
 expect("health probes the database", health === true);
 

@@ -538,6 +538,31 @@ export function createFirestoreDb(options = {}) {
       await createDoc(table, id, row);
       return row;
     },
+    async createRows(table, records) {
+      const prepared = records.map((record) => {
+        const row = withoutUndefined({ ...record });
+        if (!row.id && ID_TABLES.has(table)) row.id = docIdFor(table, row);
+        return { row, id: docIdFor(table, row) };
+      });
+      if (!prepared.length) return { copied: 0, present: 0 };
+      const existing = new Set((await listEntries(table)).map((entry) => entry.id));
+      const missing = prepared.filter((entry) => !existing.has(entry.id));
+      if (missing.length) {
+        try {
+          await commit(missing.map(({ row, id }) => createWrite(table, id, row)));
+        } catch (error) {
+          if (!(error instanceof FirestoreError) || error.code !== "firestore_precondition") throw error;
+          for (const { row, id } of missing) {
+            try {
+              await createDoc(table, id, row);
+            } catch (createError) {
+              if (!(createError instanceof FirestoreError) || createError.code !== "firestore_precondition") throw createError;
+            }
+          }
+        }
+      }
+      return { copied: missing.length, present: prepared.length - missing.length };
+    },
     async putRow(table, record) {
       const row = withoutUndefined({ ...record });
       if (!row.id && ID_TABLES.has(table)) row.id = docIdFor(table, row);

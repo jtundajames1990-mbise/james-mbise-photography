@@ -3,16 +3,38 @@ import { createFirestoreDb } from "../functions/firestore.mjs";
 import { ensureFirestoreMigrated } from "../functions/migrate.mjs";
 import { startFakeFirestore } from "./fake-firestore.mjs";
 
-function sourceDb(tables, failing = new Set()) {
+function sourceDb(tables, failing = new Set(), throwing = new Set(), pagedFailing = new Set(), missing = new Set()) {
   return {
     from(table) {
-      const result = failing.has(table)
-        ? { data: null, error: { code: "storage_error", status: 503 } }
-        : { data: tables[table] || [], error: null };
+      let records = tables[table] || [];
+      let orderKey = "";
+      let rangeStart = 0;
+      let rangeEnd = records.length;
+      let paged = false;
       return {
         select() { return this; },
-        limit() { return this; },
-        then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
+        order(column) { orderKey = column; return this; },
+        range(start, end) { rangeStart = start; rangeEnd = end; paged = true; return this; },
+        limit(count) { rangeStart = 0; rangeEnd = count - 1; paged = false; return this; },
+        then(resolve, reject) {
+          if (missing.has(table)) {
+            return Promise.resolve({ data: null, error: { code: "database_request_failed", status: 404 } }).then(resolve, reject);
+          }
+          if (pagedFailing.has(table) && paged) {
+            return Promise.resolve({ data: null, error: { code: "database_request_failed", status: 500 } }).then(resolve, reject);
+          }
+          if (throwing.has(table)) {
+            const error = new Error("database_invalid_operation");
+            error.code = "database_invalid_operation";
+            error.status = 500;
+            return Promise.reject(error).then(resolve, reject);
+          }
+          if (failing.has(table)) {
+            return Promise.resolve({ data: null, error: { code: "storage_error", status: 503 } }).then(resolve, reject);
+          }
+          if (orderKey) records = [...records].sort((left, right) => String(left[orderKey]).localeCompare(String(right[orderKey])));
+          return Promise.resolve({ data: records.slice(rangeStart, rangeEnd + 1), error: null }).then(resolve, reject);
+        },
       };
     },
   };
@@ -46,7 +68,7 @@ expect("session copied under its digest", harness.rows("studio_sessions").length
 expect("numeric id preserved", harness.rows("security_settings")[0]?.id === 1);
 
 const second = await ensureFirestoreMigrated({ source, target });
-expect("marker prevents a second copy", second.status === "done" && harness.rows("posts").length === 1);
+expect("marker prevents a second copy", second.status === "done" && second.completed === 25 && harness.rows("posts").length === 1);
 
 const retryHarness = await startFakeFirestore();
 const retryTarget = createFirestoreDb({
@@ -79,9 +101,81 @@ const missing = await ensureFirestoreMigrated({
 });
 expect("missing legacy tables are not fatal", missing.status === "done" && missing.missing?.length === 0);
 
+const pageHarness = await startFakeFirestore();
+const pageTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: pageHarness.baseUrl,
+});
+const manyPosts = Array.from({ length: 205 }, (_, index) => ({
+  id: `post-${String(index).padStart(3, "0")}`,
+  title: `Post ${index}`,
+}));
+const paged = await ensureFirestoreMigrated({
+  source: sourceDb({ posts: manyPosts, studio_sessions: [{ token_digest: "paged-session" }] }),
+  target: pageTarget,
+});
+expect("large tables copy in bounded pages", paged.status === "done" && pageHarness.rows("posts").length === 205, JSON.stringify(paged));
+expect("tables without id use their session key", pageHarness.rows("studio_sessions").length === 1);
+
+const errorHarness = await startFakeFirestore();
+const errorTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: errorHarness.baseUrl,
+});
+const thrown = await ensureFirestoreMigrated({
+  source: sourceDb({}, new Set(), new Set(["posts"])),
+  target: errorTarget,
+});
+expect("legacy query exceptions become a retryable partial result", thrown.status === "partial" && thrown.failed?.[0]?.code === "database_invalid_operation" && thrown.failed?.[0]?.status === 500, JSON.stringify(thrown));
+
+const absentHarness = await startFakeFirestore();
+const absentTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: absentHarness.baseUrl,
+});
+const absent = await ensureFirestoreMigrated({
+  source: sourceDb({}, new Set(), new Set(), new Set(), new Set(["customers"])),
+  target: absentTarget,
+});
+expect("missing legacy tables reported as 404 are skipped", absent.status === "done" && absent.missing?.includes("customers"), JSON.stringify(absent));
+
+const fallbackHarness = await startFakeFirestore();
+const fallbackTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: fallbackHarness.baseUrl,
+});
+const invoiceRows = Array.from({ length: 3 }, (_, index) => ({ id: `invoice-${index}`, invoice_number: `INV-${index}` }));
+const fallback = await ensureFirestoreMigrated({
+  source: sourceDb({ invoices: invoiceRows }, new Set(), new Set(), new Set(["invoices"])),
+  target: fallbackTarget,
+});
+expect("small tables fall back when paged reads fail", fallback.status === "done" && fallbackHarness.rows("invoices").length === 3, JSON.stringify(fallback));
+
+const resumeHarness = await startFakeFirestore();
+const resumeTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: resumeHarness.baseUrl,
+});
+const resumeSource = sourceDb({ posts: [{ id: "resume-post", title: "Resumed" }] });
+const firstSlice = await ensureFirestoreMigrated({ source: resumeSource, target: resumeTarget, maxTables: 1 });
+const secondSlice = await ensureFirestoreMigrated({ source: resumeSource, target: resumeTarget, maxTables: 1 });
+const finished = await ensureFirestoreMigrated({ source: resumeSource, target: resumeTarget, maxTables: 100 });
+expect("migration resumes one table per request", firstSlice.status === "running" && firstSlice.completed === 1 && secondSlice.completed === 2);
+expect("resumed migration finishes without losing rows", finished.status === "done" && resumeHarness.rows("posts").length === 1);
+
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} migration checks passed`);
 await harness.close();
 await retryHarness.close();
 await missingHarness.close();
+await pageHarness.close();
+await errorHarness.close();
+await absentHarness.close();
+await fallbackHarness.close();
+await resumeHarness.close();
 if (failed.length) process.exit(1);

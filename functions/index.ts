@@ -15,7 +15,7 @@ function database() {
 }
 
 const { db, backend, legacy } = database();
-const migration: { status: string; completedAt?: string; copied?: number; code?: string } = {
+const migration: { status: string; completedAt?: string; copied?: number; code?: string; completed?: number; total?: number; table?: string; httpStatus?: number } = {
   status: backend === 'firestore' ? 'pending' : 'skipped',
 };
 let migrationRun = null;
@@ -24,12 +24,18 @@ let retryAt = 0;
 function migrate() {
   if (!legacy || migration.status === 'done') return Promise.resolve();
   if (Date.now() < retryAt) return Promise.resolve();
-  migrationRun ??= ensureFirestoreMigrated({ source: legacy, target: db })
+  migrationRun ??= ensureFirestoreMigrated({ source: legacy, target: db, maxTables: 1 })
     .then(result => {
+      migrationRun = null;
       migration.status = result.status;
       if (result.completedAt) migration.completedAt = result.completedAt;
       if (result.copied !== undefined) migration.copied = result.copied;
+      if (result.completed !== undefined) migration.completed = result.completed;
+      if (result.total !== undefined) migration.total = result.total;
       if (result.status === 'partial') {
+        migration.code = result.failed?.[0]?.code || 'migration_partial';
+        migration.table = result.failed?.[0]?.table;
+        migration.httpStatus = result.failed?.[0]?.status;
         retryAt = Date.now() + 5 * 60 * 1000;
         migrationRun = null;
       }
@@ -54,7 +60,14 @@ const handle = application({
   verifyIdToken,
   BackendError,
   backend,
-  health: () => ({ migration: migration.status, auth: 'firebase' }),
+  health: () => ({
+    migration: migration.status,
+    ...(migration.code ? { migrationCode: migration.code } : {}),
+    ...(migration.table ? { migrationTable: migration.table } : {}),
+    ...(migration.httpStatus ? { migrationHttpStatus: migration.httpStatus } : {}),
+    ...(migration.completed !== undefined ? { migrationCompleted: migration.completed, migrationTotal: migration.total } : {}),
+    auth: 'firebase',
+  }),
 });
 
 Deno.serve(async request => {
@@ -66,5 +79,12 @@ Deno.serve(async request => {
     await migrate();
     return await handle(context);
   }
-  catch (error) { return errorResponse(error, context?.requestId); }
+  catch (error) {
+    const path = new URL(request.url).pathname;
+    const status = (error as { status?: number })?.status;
+    if (path.includes('/api/studio/setup/') && [401, 403, 409].includes(status || 0)) {
+      return Response.json({ ok: false, error: 'owner_signin_required' }, { status: 401 });
+    }
+    return errorResponse(error, context?.requestId);
+  }
 });

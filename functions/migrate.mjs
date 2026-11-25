@@ -7,58 +7,131 @@
 
 import { FIRESTORE_TABLES } from "./firestore.mjs";
 
-export async function ensureFirestoreMigrated({ source, target, now = () => new Date().toISOString() }) {
+const PAGE_SIZE = 200;
+const ORDER_KEYS = {
+  security_blocks: "ip_hash",
+  security_limiter: "key",
+  studio_auth_limiter: "key",
+  studio_sessions: "token_digest",
+};
+
+async function readRows(source, table) {
+  const orderKey = ORDER_KEYS[table] || "id";
+  const records = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    let result;
+    try {
+      result = await source.from(table)
+        .select("*")
+        .order(orderKey, { ascending: true })
+        .range(offset, offset + PAGE_SIZE);
+    } catch (error) {
+      return { data: null, error: { code: error?.code || "database_unavailable", status: error?.status } };
+    }
+    if (result.error) {
+      if (result.error.code === "PGRST205" || result.error.code === "42P01" || result.error.status === 404) return result;
+      try {
+        const fallback = await source.from(table).select("*").limit(1000);
+        if (!fallback.error && Array.isArray(fallback.data) && fallback.data.length < 1000) return fallback;
+      } catch {
+        // Keep the original paged-read failure.
+      }
+      return result;
+    }
+    const page = Array.isArray(result.data) ? result.data : [];
+    records.push(...page.slice(0, PAGE_SIZE));
+    if (page.length <= PAGE_SIZE) return { data: records, error: null };
+  }
+}
+
+export async function ensureFirestoreMigrated({ source, target, now = () => new Date().toISOString(), maxTables = FIRESTORE_TABLES.length }) {
   if (!source || !target) return { status: "skipped" };
 
-  const existing = await target.from("_meta").select("id,completed_at,tables").eq("id", "migration").limit(1);
+  const existing = await target.from("_meta").select("*").eq("id", "migration").limit(1);
   if (existing.error) {
     const failure = new Error(existing.error.code || "firestore_unavailable");
     failure.code = existing.error.code || "firestore_unavailable";
     throw failure;
   }
-  if (existing.data?.length) return { status: "done", completedAt: existing.data[0].completed_at };
+  const saved = existing.data?.[0];
+  if (saved && (saved.status === "done" || saved.completed_at)) {
+    return {
+      status: "done",
+      completedAt: saved.completed_at,
+      copied: saved.copied,
+      present: saved.present,
+      missing: saved.missing,
+      completed: FIRESTORE_TABLES.length,
+      total: FIRESTORE_TABLES.length,
+    };
+  }
 
-  let copied = 0;
-  let present = 0;
-  const missing = [];
-  const failed = [];
+  const state = {
+    id: "migration",
+    status: "running",
+    table_index: Number.isInteger(saved?.table_index) ? saved.table_index : 0,
+    completed_tables: Array.isArray(saved?.completed_tables) ? saved.completed_tables : [],
+    copied: Number(saved?.copied) || 0,
+    present: Number(saved?.present) || 0,
+    missing: Array.isArray(saved?.missing) ? saved.missing : [],
+    updated_at: saved?.updated_at || now(),
+  };
 
-  for (const table of FIRESTORE_TABLES) {
-    const result = await source.from(table).select("*").limit(10000);
+  let processed = 0;
+  while (state.table_index < FIRESTORE_TABLES.length && processed < maxTables) {
+    const table = FIRESTORE_TABLES[state.table_index];
+    const result = await readRows(source, table);
     if (result.error) {
-      if (result.error.code === "PGRST205" || result.error.code === "42P01") {
-        missing.push(table);
+      if (result.error.code === "PGRST205" || result.error.code === "42P01" || result.error.status === 404) {
+        if (!state.missing.includes(table)) state.missing.push(table);
+        state.table_index += 1;
+        processed += 1;
         continue;
       }
-      failed.push({ table, code: result.error.code });
-      continue;
+      return {
+        status: "partial",
+        copied: state.copied,
+        present: state.present,
+        missing: state.missing,
+        failed: [{ table, code: result.error.code, status: result.error.status }],
+      };
     }
-    for (const row of result.data || []) {
-      try {
-        await target.createRow(table, row);
-        copied += 1;
-      } catch (error) {
-        if (error?.code === "firestore_precondition") {
-          present += 1;
-          continue;
-        }
-        failed.push({ table, code: error?.code || "firestore_unavailable" });
-      }
-    }
+
+    const counts = await target.createRows(table, result.data || []);
+    state.copied += counts.copied;
+    state.present += counts.present;
+    state.completed_tables.push(table);
+    state.table_index += 1;
+    processed += 1;
   }
 
-  if (failed.length) {
-    return { status: "partial", copied, present, missing, failed };
+  state.updated_at = now();
+  if (state.table_index >= FIRESTORE_TABLES.length) {
+    const marker = {
+      ...state,
+      status: "done",
+      completed_at: now(),
+      tables: FIRESTORE_TABLES,
+    };
+    await target.putRow("_meta", marker);
+    return {
+      status: "done",
+      completedAt: marker.completed_at,
+      copied: state.copied,
+      present: state.present,
+      missing: state.missing,
+      completed: FIRESTORE_TABLES.length,
+      total: FIRESTORE_TABLES.length,
+    };
   }
 
-  const marker = {
-    id: "migration",
-    completed_at: now(),
-    tables: FIRESTORE_TABLES,
-    copied,
-    present,
-    missing,
+  await target.putRow("_meta", state);
+  return {
+    status: "running",
+    copied: state.copied,
+    present: state.present,
+    missing: state.missing,
+    completed: state.table_index,
+    total: FIRESTORE_TABLES.length,
   };
-  await target.putRow("_meta", marker);
-  return { status: "done", completedAt: marker.completed_at, copied, present, missing };
 }

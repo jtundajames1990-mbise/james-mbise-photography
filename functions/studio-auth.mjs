@@ -6,6 +6,8 @@
 
 const SESSION_COOKIE = 'studio_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const DEMO_USER_ID = 'demo:studio';
+const DEMO_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const RECOVERY_CODE_COUNT = 8;
 const TOTP_PERIOD_SECONDS = 30;
 const TOTP_WINDOW_STEPS = 1;
@@ -16,6 +18,7 @@ const BODY_LIMIT = 8192;
 const LIMITS = {
   login: { maxAttempts: 10, windowMs: 15 * 60 * 1000 },
   setup: { maxAttempts: 10, windowMs: 60 * 60 * 1000 },
+  demo: { maxAttempts: 60, windowMs: 60 * 60 * 1000 },
 };
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' };
@@ -158,7 +161,8 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
   };
   const clearCookie = (request) => cookieFor(request, '', 0);
 
-  const sessionCookieFor = (request, token) => cookieFor(request, token, Math.floor(SESSION_TTL_MS / 1000));
+  const sessionCookieFor = (request, token, ttlMs = SESSION_TTL_MS) =>
+    cookieFor(request, token, Math.floor(ttlMs / 1000));
 
   function tokenFrom(request) {
     const header = request.headers.get('cookie') || '';
@@ -169,18 +173,23 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
       if (at < 1) continue;
       if (trimmed.slice(0, at).trim() !== SESSION_COOKIE) continue;
       const token = trimmed.slice(at + 1);
-      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-      return token;
+      if (/^[A-Za-z0-9_-]{43}$/.test(token)) return token;
+      if (/^demo\.[a-z0-9]+\.[A-Za-z0-9_-]{43}$/.test(token)) return token;
+      return null;
     }
     return null;
   }
 
-  async function createSession(request, userId) {
+  function randomToken() {
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
     let binary = '';
     for (const byte of bytes) binary += String.fromCharCode(byte);
-    const token = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function createSession(request, userId) {
+    const token = randomToken();
     const digest = await sha256Hex(token);
     const stamp = now();
     const inserted = rows(await db.from('studio_sessions').insertIfAbsent({
@@ -193,9 +202,34 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     return { token, digest };
   }
 
+  function createDemoSession(request) {
+    const expiresAt = Date.now() + DEMO_SESSION_TTL_MS;
+    const token = `demo.${expiresAt.toString(36)}.${randomToken()}`;
+    return { token, expiresAt: new Date(expiresAt).toISOString() };
+  }
+
   async function validateSession(request) {
     const token = tokenFrom(request);
     if (!token) return { state: 'missing', session: null };
+    if (token.startsWith('demo.')) {
+      const expiresAt = Number.parseInt(token.split('.')[1], 36);
+      if (
+        !Number.isFinite(expiresAt) ||
+        expiresAt <= Date.now() ||
+        expiresAt > Date.now() + DEMO_SESSION_TTL_MS
+      ) {
+        return { state: 'invalid', session: null };
+      }
+      return {
+        state: 'valid',
+        session: {
+          demo: true,
+          digest: null,
+          userId: DEMO_USER_ID,
+          expiresAt: new Date(expiresAt).toISOString(),
+        },
+      };
+    }
     const digest = await sha256Hex(token);
     const found = rows(await db.from('studio_sessions')
       .select('token_digest,user_id,expires_at,revoked_at').eq('token_digest', digest).limit(1));
@@ -204,7 +238,7 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     if (row.revoked_at) return { state: 'invalid', session: null };
     const expiresAt = Date.parse(row.expires_at);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return { state: 'invalid', session: null };
-    return { state: 'valid', session: { digest, userId: row.user_id } };
+    return { state: 'valid', session: { digest, userId: row.user_id, expiresAt: row.expires_at } };
   }
 
   async function revokeSessionByDigest(digest) {
@@ -227,6 +261,18 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
   async function requireAccount(ctx) {
     const result = await validateSession(ctx.request);
     if (result.state !== 'valid') fail('login_required', 401);
+    if (result.session.demo) {
+      return {
+        account: {
+          id: DEMO_USER_ID,
+          email: 'demo@example.com',
+          created_at: new Date().toISOString(),
+          recovery_hashes: '[]',
+          demo: true,
+        },
+        session: result.session,
+      };
+    }
     const account = await accountById(result.session.userId);
     if (!account) fail('login_required', 401);
     return { account, session: result.session };
@@ -326,12 +372,37 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     }
   };
 
+  const setupOwner = (ctx) => {
+    try {
+      return requireUser(ctx);
+    } catch (error) {
+      const status = Number(error?.status || error?.statusCode || 0);
+      if (status === 401 || status === 403 || status === 409) {
+        fail('owner_signin_required', 401);
+      }
+      throw error;
+    }
+  };
+
   async function sessionInfo(ctx) {
+    const result = await validateSession(ctx.request);
+    if (result.state === 'valid' && result.session.demo) {
+      return json({
+        configured: false,
+        signedIn: true,
+        demo: true,
+        readOnly: true,
+        email: 'demo@example.com',
+        createdAt: new Date().toISOString(),
+        expiresAt: result.session.expiresAt,
+        recoveryCodesLeft: 0,
+        platformSignedIn: false,
+      });
+    }
     const account = await firstAccount();
     if (!account) {
       return json({ configured: false, signedIn: false, platformSignedIn: platformSignedIn(ctx) });
     }
-    const result = await validateSession(ctx.request);
     if (result.state !== 'valid') {
       return json({ configured: true, signedIn: false, platformSignedIn: platformSignedIn(ctx) });
     }
@@ -350,7 +421,7 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
   async function setupStart(ctx) {
     const request = ctx.request;
     guardWrite(request);
-    const user = requireUser(ctx);
+    const user = setupOwner(ctx);
     const limit = await consumeLimit('setup', `setup:${user.id}`);
     if (!limit.allowed) return rateLimited(limit);
     if (await firstAccount()) fail('studio_configured', 409);
@@ -365,7 +436,7 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
   async function setupComplete(ctx) {
     const request = ctx.request;
     guardWrite(request);
-    const user = requireUser(ctx);
+    const user = setupOwner(ctx);
     const limit = await consumeLimit('setup', `setup:${user.id}`);
     if (!limit.allowed) return rateLimited(limit);
     if (await firstAccount()) fail('studio_configured', 409);
@@ -435,16 +506,43 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     }, 200, { 'set-cookie': sessionCookieFor(request, token) });
   }
 
+  async function demoLogin(ctx) {
+    const request = ctx.request;
+    guardWrite(request);
+    const limit = await consumeLimit('demo', 'session');
+    if (!limit.allowed) return rateLimited(limit);
+    const demo = createDemoSession(request);
+    return json({
+      ok: true,
+      demo: true,
+      readOnly: true,
+      expiresAt: demo.expiresAt,
+    }, 200, { 'set-cookie': sessionCookieFor(request, demo.token, DEMO_SESSION_TTL_MS) });
+  }
+
   async function logout(ctx) {
     const request = ctx.request;
     guardWrite(request);
     const result = await validateSession(request);
-    if (result.state === 'valid' && result.session) await revokeSessionByDigest(result.session.digest);
+    if (result.state === 'valid' && result.session && !result.session.demo) {
+      await revokeSessionByDigest(result.session.digest);
+    }
     return json({ ok: true }, 200, { 'set-cookie': clearCookie(request) });
   }
 
   async function accountInfo(ctx) {
-    const { account } = await requireAccount(ctx);
+    const { account, session } = await requireAccount(ctx);
+    if (session.demo) {
+      return json({
+        email: account.email,
+        createdAt: account.created_at,
+        expiresAt: session.expiresAt,
+        recoveryCodesLeft: 0,
+        twoFactor: 'disabled-for-demo',
+        demo: true,
+        readOnly: true,
+      });
+    }
     return json({
       email: account.email,
       createdAt: account.created_at,
@@ -457,6 +555,7 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     const request = ctx.request;
     guardWrite(request);
     const { session } = await requireAccount(ctx);
+    if (session.demo) fail('demo_read_only', 403);
     const sessions = rows(await db.from('studio_sessions')
       .select('token_digest,revoked_at').eq('user_id', session.userId).limit(200));
     for (const entry of sessions) {
@@ -470,7 +569,8 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
   async function regenerateRecoveryCodes(ctx) {
     const request = ctx.request;
     guardWrite(request);
-    const { account } = await requireAccount(ctx);
+    const { account, session } = await requireAccount(ctx);
+    if (session.demo) fail('demo_read_only', 403);
     const body = await input(request, BODY_LIMIT);
     const full = rows(await db.from('studio_users')
       .select('id,totp_secret').eq('id', account.id).limit(1))[0];
@@ -492,6 +592,7 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     const method = request.method;
 
     if (path === '/api/studio/session' && method === 'GET') return sessionInfo(ctx);
+    if (path === '/api/studio/demo' && method === 'POST') return demoLogin(ctx);
     if (path === '/api/studio/setup/start' && method === 'POST') return setupStart(ctx);
     if (path === '/api/studio/setup/complete' && method === 'POST') return setupComplete(ctx);
     if (path === '/api/studio/login' && method === 'POST') return login(ctx);
@@ -502,5 +603,6 @@ export function studioApplication({ db, requireUser, verifyIdToken, fail, rows, 
     fail('not_found', 404);
   };
   studio.requireAccount = requireAccount;
+  studio.validateSession = validateSession;
   return studio;
 }
