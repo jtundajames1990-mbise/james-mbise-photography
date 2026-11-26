@@ -67,7 +67,7 @@ function Routes() {
 
   if (clean === "/") {
     page = <Home />;
-    title = "James Mbise — Wildlife Photography, Tanzania";
+    title = "James Mbise Photographer — Wildlife Photography, Tanzania";
     description =
       "Original wildlife photography from Tanzania, fine art prints made to order in Arusha, and photography experiences for those who want to explore Africa through the lens.";
     indexable = true;
@@ -221,7 +221,7 @@ export default function App() {
           <div className="flex min-h-dvh flex-col">
             <a
               href="#main-content"
-              className="fixed left-4 top-4 z-[60] -translate-y-40 border border-forest bg-forest px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ivory transition-transform focus:translate-y-0"
+              className="fixed left-4 top-4 z-[60] inline-flex min-h-11 -translate-y-40 items-center border border-forest bg-forest px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ivory transition-transform focus:translate-y-0"
             >
               Skip to content
             </a>

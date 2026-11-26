@@ -168,7 +168,7 @@ export function Work() {
                 {security.overlay && (
                   <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
                     <span
-                      className="type-card select-none text-center tracking-[0.22em] text-ivory"
+                      className="font-display select-none text-center text-2xl tracking-[0.18em] text-ivory"
                       style={{
                         opacity: security.overlayOpacity / 100,
                         transform: "rotate(-18deg)",
@@ -189,7 +189,7 @@ export function Work() {
                     {openWork.location} — {openWork.year}
                   </DialogDescription>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    © James Mbise — watermarked preview.
+                    © James Mbise Photographer — watermarked preview.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Link

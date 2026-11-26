@@ -39,6 +39,7 @@ import { money } from "@/data/works";
 import { btnPrimary, fieldClass, shell } from "@/lib/styles";
 import { StorePanel } from "@/components/admin/StorePanel";
 import { SecurityPanel } from "@/components/admin/SecurityPanel";
+import { BrandWordmark } from "@/components/site/BrandMark";
 
 type Me = {
   name: string;
@@ -510,7 +511,8 @@ function AccessShell({
 }) {
   return (
     <main className={`${shell} flex min-h-[60vh] max-w-xl flex-col justify-center py-20`}>
-      <div className="flex items-center gap-2">
+      <BrandWordmark compact />
+      <div className="mt-6 flex items-center gap-2">
         <ShieldCheck className="size-4 text-champagne" strokeWidth={1.5} />
         <p className="label-caps text-muted-foreground">Studio desk</p>
       </div>
@@ -1021,7 +1023,8 @@ function StudioDesk({
     <main className={`${shell} py-10 lg:py-14`}>
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
         <div>
-          <p className="label-caps text-muted-foreground">Studio desk</p>
+          <BrandWordmark compact />
+          <p className="label-caps mt-5 text-muted-foreground">Studio desk</p>
           <h1 className="font-display type-section mt-2">
             The studio, in order.
           </h1>

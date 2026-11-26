@@ -71,7 +71,7 @@ export function NewsletterForm({ tone = "light" }: { tone?: "light" | "dark" }) 
           />
         </label>
       </div>
-      <label className={`flex items-start gap-3 text-xs leading-relaxed ${dark ? "text-ivory/75" : "text-muted-foreground"}`}>
+      <label className={`flex min-h-11 items-start gap-3 text-xs leading-relaxed ${dark ? "text-ivory/75" : "text-muted-foreground"}`}>
         <input
           type="checkbox"
           required

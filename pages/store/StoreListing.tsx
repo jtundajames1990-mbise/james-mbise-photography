@@ -7,8 +7,9 @@ import { shell } from "@/lib/styles";
 import { categoryName, storeCategories } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
+import { CategoryIcon } from "@/components/store/CategoryIcon";
+import { CategoryHero } from "@/components/store/CategoryHero";
 import { DemoNotice } from "@/components/store/DemoNotice";
-import { imageSources } from "@/lib/images";
 
 const SORTS = [
   { key: "featured", label: "Featured" },
@@ -106,39 +107,18 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
     <StoreLayout>
       <DemoNotice catalogue={result?.catalogue ?? "demo"} />
 
-      <header className={`${shell} pt-10 lg:pt-14`}>
-        <nav aria-label="Breadcrumb" className="label-caps text-muted-foreground">
-          <Link to="/safari-store" className="hover:underline">Safari Store</Link>
-          <span className="mx-2">/</span>
-          {mode === "search" ? (
+      {mode === "category" && info ? (
+        <CategoryHero category={info} products={result?.products ?? []} />
+      ) : (
+        <header className={`${shell} pt-10 lg:pt-14`}>
+          <nav aria-label="Breadcrumb" className="label-caps text-muted-foreground">
+            <Link to="/safari-store" className="hover:underline">Safari Store</Link>
+            <span className="mx-2">/</span>
             <span>Search</span>
-          ) : (
-            <Link to="/safari-store/collections" className="hover:underline">Collections</Link>
-          )}
-          {mode === "category" && (
-            <>
-              <span className="mx-2">/</span>
-              <span className="text-foreground">{heading}</span>
-            </>
-          )}
-        </nav>
-        <h1 className="font-display type-page mt-4">{heading}</h1>
-        {blurb && <p className="mt-4 max-w-xl text-base leading-relaxed text-foreground/80">{blurb}</p>}
-      </header>
-
-      {info?.banner && (
-        <div className={`${shell} mt-8`}>
-          <img
-            src={info.banner}
-            {...imageSources(info.banner, "100vw")}
-            alt={`${info.name} collection — hand-dyed batik cloth in indigo and ochre`}
-            decoding="async"
-            className="aspect-[4/3] w-full object-cover sm:aspect-[16/9] lg:aspect-[16/7]"
-          />
-          {info.story && (
-            <p className="mt-5 max-w-3xl text-sm leading-relaxed text-foreground/75">{info.story}</p>
-          )}
-        </div>
+          </nav>
+          <h1 className="font-display type-page mt-4">{heading}</h1>
+          {blurb && <p className="mt-4 max-w-xl text-base leading-relaxed text-foreground/80">{blurb}</p>}
+        </header>
       )}
 
       <div className={`${shell} mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-y border-border py-3`}>
@@ -148,7 +128,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
         <div className="no-scrollbar flex flex-wrap items-center gap-1.5">
           <Link
             to={mode === "category" ? base : "/safari-store/search"}
-            className={`label-caps border px-3 py-1.5 ${
+            className={`label-caps inline-flex min-h-11 items-center border px-3 py-1.5 ${
               !category
                 ? "border-forest bg-forest text-ivory"
                 : "border-border hover:border-ivory"
@@ -165,12 +145,13 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
                   ? navigate(`/safari-store/category/${entry.key}`)
                   : update({ category: entry.key })
               }
-              className={`label-caps border px-3 py-1.5 ${
+              className={`label-caps inline-flex min-h-11 items-center gap-1.5 border px-3 py-1.5 ${
                 category === entry.key
                   ? "border-forest bg-forest text-ivory"
                   : "border-border hover:border-ivory"
               }`}
             >
+              <CategoryIcon category={entry.key} className="size-3.5" />
               {entry.name}
             </button>
           ))}
@@ -224,7 +205,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
                   inputMode="numeric"
                   value={minDraft}
                   onChange={(event) => setMinDraft(event.target.value.replace(/[^0-9]/g, ""))}
-                  className="mt-1 h-9 w-24 border border-border bg-transparent px-2 text-sm tabular-nums focus:border-foreground focus:outline-none"
+                  className="mt-1 h-11 w-24 border border-border bg-transparent px-2 text-sm tabular-nums focus:border-foreground focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -233,10 +214,10 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
                   inputMode="numeric"
                   value={maxDraft}
                   onChange={(event) => setMaxDraft(event.target.value.replace(/[^0-9]/g, ""))}
-                  className="mt-1 h-9 w-24 border border-border bg-transparent px-2 text-sm tabular-nums focus:border-foreground focus:outline-none"
+                  className="mt-1 h-11 w-24 border border-border bg-transparent px-2 text-sm tabular-nums focus:border-foreground focus:outline-none"
                 />
               </label>
-              <button type="submit" className="label-caps h-9 border border-border px-3 hover:border-foreground">
+              <button type="submit" className="label-caps h-11 border border-border px-3 hover:border-foreground">
                 Apply
               </button>
             </form>
@@ -246,7 +227,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
               <select
                 value={sort}
                 onChange={(event) => update({ sort: event.target.value === "featured" ? null : event.target.value })}
-                className="mt-1 h-9 border border-line bg-deep px-2 text-sm text-ivory focus:border-champagne focus:outline-none"
+                className="mt-1 h-11 border border-line bg-deep px-2 text-sm text-ivory focus:border-champagne focus:outline-none"
               >
                 {SORTS.map((entry) => (
                   <option key={entry.key} value={entry.key}>{entry.label}</option>
@@ -263,7 +244,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
         </p>
       </div>
 
-      <div className={`${shell} pb-20 pt-6`}>
+      <div id="category-products" className={`${shell} scroll-mt-32 pb-20 pt-6`}>
         {error && (
           <div role="alert" className="border border-border bg-secondary/50 px-5 py-6 text-sm">
             <p className="font-display text-lg">The store is not answering.</p>

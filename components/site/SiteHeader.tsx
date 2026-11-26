@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, ShoppingBag, UserRound } from "lucide-react";
+import { Menu, UserRound } from "lucide-react";
 import { Link, useRouter } from "@/lib/router";
 import { useCart } from "@/lib/cart";
 import { useStoreCart } from "@/lib/store-cart";
@@ -12,18 +12,21 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { shell } from "@/lib/styles";
-import { BrandMark } from "@/components/site/BrandMark";
+import { BrandWordmark } from "@/components/site/BrandMark";
+import { BagIcon } from "@/components/site/BagIcon";
 
 const nav = [
   { to: "/work", label: "Work" },
   { to: "/shop", label: "Prints" },
+  { to: "/rentals", label: "Rentals" },
   { to: "/safari-store", label: "Safari Store" },
   { to: "/safaris", label: "Safaris" },
   { to: "/journal", label: "Journal" },
-  { to: "/rentals", label: "Rentals" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
 ];
+
+const desktopNav = nav.filter((item) => item.to !== "/contact");
 
 export function SiteHeader() {
   const { path, navigate } = useRouter();
@@ -45,7 +48,7 @@ export function SiteHeader() {
     <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
       <header className="sticky top-0 z-40 border-b border-line bg-deep/95 backdrop-blur-md">
         <div className={`${shell} flex h-16 items-center justify-between gap-4 lg:h-20 lg:gap-6`}>
-          <div className="flex min-w-0 items-center gap-3 lg:gap-6">
+          <div className="flex min-w-0 items-center gap-2 lg:gap-6">
             <SheetTrigger asChild>
               <button
                 type="button"
@@ -57,21 +60,15 @@ export function SiteHeader() {
             </SheetTrigger>
             <Link
               to="/"
-              className="flex min-w-0 items-center gap-2.5 hover:opacity-70"
-              aria-label="James Mbise — home"
+              className="flex min-h-11 min-w-0 items-center hover:opacity-75"
+              aria-label="James Mbise Photographer — home"
             >
-              <BrandMark className="size-7 shrink-0 lg:size-8" />
-              <span className="truncate font-display text-[17px] leading-none tracking-[0.18em] sm:text-[19px] lg:text-[21px] lg:tracking-[0.22em]">
-                JAMES MBISE
-              </span>
+              <BrandWordmark compact />
             </Link>
-            <span className="label-caps hidden text-muted-foreground xl:inline">
-              Wildlife photography · Tanzania
-            </span>
           </div>
 
           <nav className="hidden items-center gap-4 lg:flex xl:gap-7" aria-label="Primary">
-            {nav.map((item) => {
+            {desktopNav.map((item) => {
               const active = isActive(item.to);
               const store = item.to === "/safari-store";
               return (
@@ -93,22 +90,21 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             <Link
               to="/account"
-              className="inline-flex min-h-11 items-center gap-2 label-caps text-muted-foreground transition-colors hover:text-ivory"
+              className="hidden size-11 items-center justify-center text-muted-foreground transition-colors hover:text-ivory sm:inline-flex"
               aria-label="Your account"
             >
-              <UserRound className="size-4" strokeWidth={1.5} />
-              <span className="hidden xl:inline">Account</span>
+              <UserRound className="size-[18px]" strokeWidth={1.5} />
             </Link>
             <button
               type="button"
               onClick={openBag}
-              className="group inline-flex min-h-11 items-center gap-2 label-caps text-foreground"
+              className="group inline-flex min-h-11 min-w-11 items-center justify-center gap-2 label-caps text-foreground"
               aria-label={`${inStore ? "Open store bag" : "Open cart"}, ${count} ${count === 1 ? "item" : "items"}`}
             >
-              <ShoppingBag className="size-4 transition-transform group-hover:-translate-y-0.5" strokeWidth={1.5} />
+              <BagIcon className="size-[19px] transition-transform group-hover:-translate-y-0.5" />
               <span className="hidden sm:inline">Bag</span>
               <span className="tabular-nums">[{String(count).padStart(2, "0")}]</span>
             </button>
@@ -118,9 +114,8 @@ export function SiteHeader() {
 
       <SheetContent side="left" className="flex h-dvh w-4/5 max-w-sm flex-col gap-0 border-r border-line bg-deep p-0">
         <SheetHeader className="shrink-0 border-b border-ivory/15 px-6 py-5 text-left">
-          <SheetTitle className="flex items-center gap-2.5 font-display text-xl tracking-[0.2em]">
-            <BrandMark className="size-6" />
-            JAMES MBISE
+          <SheetTitle>
+            <BrandWordmark compact />
           </SheetTitle>
           <SheetDescription className="label-caps text-muted-foreground">
             Wildlife photography · Tanzania

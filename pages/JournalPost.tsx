@@ -27,7 +27,7 @@ export function JournalPostPage({ slug }: { slug: string }) {
           image: post.image ? [post.image] : undefined,
           datePublished: post.published_at || post.created_at,
           author: { "@type": "Person", name: "James Mbise" },
-          publisher: { "@type": "Organization", name: "James Mbise Photography" },
+          publisher: { "@type": "Organization", name: "James Mbise Photographer" },
         }
       : null,
   });

@@ -593,10 +593,10 @@ function ProductsPanel() {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex justify-end gap-2">
-                      <button type="button" onClick={() => edit(product)} aria-label={`Edit ${product.name}`} className="grid size-8 place-items-center border border-border hover:border-foreground">
+                      <button type="button" onClick={() => edit(product)} aria-label={`Edit ${product.name}`} className="grid size-11 place-items-center border border-border hover:border-foreground">
                         <Pencil className="size-3.5" />
                       </button>
-                      <button type="button" onClick={() => void remove(product)} aria-label={`Delete ${product.name}`} className="grid size-8 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive">
+                      <button type="button" onClick={() => void remove(product)} aria-label={`Delete ${product.name}`} className="grid size-11 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive">
                         <Trash2 className="size-3.5" />
                       </button>
                     </div>
@@ -647,7 +647,7 @@ function ProductEditor({
     <div className="mt-6 border border-foreground bg-secondary/20 p-5">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-xl">{draft.id ? "Edit product" : "New product"}</h3>
-        <button type="button" onClick={onCancel} aria-label="Close editor" className="grid size-8 place-items-center border border-border">
+        <button type="button" onClick={onCancel} aria-label="Close editor" className="grid size-11 place-items-center border border-border">
           <X className="size-4" />
         </button>
       </div>
@@ -821,12 +821,12 @@ function ProductEditor({
               <div className="flex items-end gap-2">
                 <label className="block flex-1">
                   <span className="label-caps text-muted-foreground">Group label</span>
-                  <input value={group.label} onChange={(event) => onVariantGroup(groupIndex, { label: event.target.value })} className="mt-1 h-9 w-full border border-border bg-transparent px-2 text-sm focus:border-foreground focus:outline-none" />
+                  <input value={group.label} onChange={(event) => onVariantGroup(groupIndex, { label: event.target.value })} className="mt-1 h-11 w-full border border-border bg-transparent px-2 text-sm focus:border-foreground focus:outline-none" />
                 </label>
                 <button
                   type="button"
                   onClick={() => set("variants", draft.variants.filter((_, index) => index !== groupIndex))}
-                  className="label-caps h-9 border border-border px-3 text-muted-foreground hover:border-destructive hover:text-destructive"
+                  className="label-caps h-11 border border-border px-3 text-muted-foreground hover:border-destructive hover:text-destructive"
                 >
                   Remove group
                 </button>
@@ -848,7 +848,7 @@ function ProductEditor({
                             ),
                           });
                         }}
-                        className="mt-1 h-9 w-full border border-border bg-transparent px-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-1 h-11 w-full border border-border bg-transparent px-2 text-sm focus:border-foreground focus:outline-none"
                       />
                     </label>
                     <label className="block w-24">
@@ -890,7 +890,7 @@ function ProductEditor({
                           options: group.options.filter((_, position) => position !== optionIndex),
                         })
                       }
-                      className="grid size-9 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive"
+                      className="grid size-11 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive"
                       aria-label="Remove option"
                     >
                       <Trash2 className="size-3.5" />
@@ -1048,7 +1048,7 @@ function DesignsPanel() {
         <div className="mt-6 border border-foreground bg-secondary/20 p-5">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-xl">{draft.id ? "Edit design" : "New design"}</h3>
-            <button type="button" onClick={() => setDraft(null)} aria-label="Close" className="grid size-8 place-items-center border border-border">
+            <button type="button" onClick={() => setDraft(null)} aria-label="Close" className="grid size-11 place-items-center border border-border">
               <X className="size-4" />
             </button>
           </div>
@@ -1145,7 +1145,7 @@ function DesignsPanel() {
                 <select
                   value={design.status}
                   onChange={(event) => void setStatus(design, event.target.value)}
-                  className="h-8 border border-border bg-transparent px-2 text-xs focus:outline-none"
+                  className="h-11 border border-border bg-transparent px-2 text-xs focus:outline-none"
                   aria-label={`Status for ${design.name}`}
                 >
                   <option value="draft">Draft</option>
@@ -1170,8 +1170,13 @@ function DesignsPanel() {
                 >
                   Edit
                 </button>
-                <button type="button" onClick={() => void remove(design)} className={dangerButton}>
-                  <Trash2 className="size-3" />
+                <button
+                  type="button"
+                  onClick={() => void remove(design)}
+                  className={`${dangerButton} inline-flex min-h-11 min-w-11 items-center justify-center`}
+                  aria-label={`Delete ${design.name}`}
+                >
+                  <Trash2 className="size-3.5" />
                 </button>
               </div>
             </div>
@@ -1497,7 +1502,7 @@ function ZonesPanel() {
         <div className="mt-6 border border-foreground bg-secondary/20 p-5">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-xl">{draft.id ? "Edit zone" : "New zone"}</h3>
-            <button type="button" onClick={() => setDraft(null)} aria-label="Close" className="grid size-8 place-items-center border border-border">
+            <button type="button" onClick={() => setDraft(null)} aria-label="Close" className="grid size-11 place-items-center border border-border">
               <X className="size-4" />
             </button>
           </div>
@@ -1578,7 +1583,7 @@ function ZonesPanel() {
                           active: zone.active !== false,
                         })
                       }
-                      className="grid size-8 place-items-center border border-border hover:border-foreground"
+                      className="grid size-11 place-items-center border border-border hover:border-foreground"
                       aria-label={`Edit ${zone.name}`}
                     >
                       <Pencil className="size-3.5" />
@@ -1587,7 +1592,7 @@ function ZonesPanel() {
                       type="button"
                       onClick={() => void remove(zone)}
                       disabled={zone.id.startsWith("default:")}
-                      className="grid size-8 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-30"
+                      className="grid size-11 place-items-center border border-border text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-30"
                       aria-label={`Delete ${zone.name}`}
                     >
                       <Trash2 className="size-3.5" />

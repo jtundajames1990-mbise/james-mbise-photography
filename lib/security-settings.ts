@@ -8,7 +8,7 @@ export type SecurityPreferences = {
 
 const DEFAULTS: SecurityPreferences = {
   overlay: false,
-  overlayText: "© James Mbise Photography",
+  overlayText: "© James Mbise Photographer",
   overlayOpacity: 16,
 };
 

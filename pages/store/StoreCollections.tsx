@@ -7,6 +7,7 @@ import { shell } from "@/lib/styles";
 import { storeCategories } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
+import { CategoryIcon } from "@/components/store/CategoryIcon";
 import { DemoNotice } from "@/components/store/DemoNotice";
 
 export function StoreCollections() {
@@ -14,7 +15,7 @@ export function StoreCollections() {
   const [error, setError] = useState("");
 
   usePageMeta({
-    title: "Collections — Safari Store — James Mbise",
+    title: "Collections — Safari Store — James Mbise Photographer",
     description:
       "Safari clothing, field gear, batik-inspired textiles, wildlife photography T-shirts, mugs, bottles and exclusive gift sets from the Safari Store by James Mbise.",
     path: "/safari-store/collections",
@@ -75,7 +76,10 @@ export function StoreCollections() {
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="font-display text-xl leading-tight">{category.name}</h2>
+                  <h2 className="font-display flex items-center gap-2 text-xl leading-tight">
+                    <CategoryIcon category={category.key} className="size-4 text-champagne" />
+                    {category.name}
+                  </h2>
                   {typeof count === "number" && count > 0 && (
                     <span className="label-caps shrink-0 text-muted-foreground">{count} pieces</span>
                   )}

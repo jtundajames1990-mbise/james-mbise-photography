@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag } from "lucide-react";
+import { Search } from "lucide-react";
 import { Link, useRouter } from "@/lib/router";
 import { useStoreCart } from "@/lib/store-cart";
 import { storeCategories } from "@/data/store";
 import { shell } from "@/lib/styles";
+import { BrandMark } from "@/components/site/BrandMark";
+import { BagIcon } from "@/components/site/BagIcon";
 
 const shortLabels: Record<string, string> = {
   clothing: "Clothing",
@@ -36,7 +38,8 @@ export function StoreNav() {
   return (
     <div className="sticky top-16 z-30 border-b border-line bg-deep/95 backdrop-blur-md lg:top-20">
       <div className={`${shell} flex h-14 items-center gap-3 lg:gap-5`}>
-        <Link to="/safari-store" className="store-display shrink-0 text-lg tracking-tight">
+        <Link to="/safari-store" className="store-display inline-flex min-h-11 shrink-0 items-center gap-2 text-lg tracking-tight">
+          <BrandMark className="size-6" />
           Safari Store
         </Link>
         <nav className="hidden items-center gap-4 lg:flex xl:gap-5" aria-label="Store sections">
@@ -70,7 +73,7 @@ export function StoreNav() {
             <label htmlFor="store-nav-search" className="sr-only">
               Search the store
             </label>
-            <div className="flex h-9 items-center border border-line focus-within:border-champagne">
+            <div className="flex h-11 items-center border border-line focus-within:border-champagne">
               <input
                 id="store-nav-search"
                 value={term}
@@ -78,24 +81,24 @@ export function StoreNav() {
                 placeholder="Search the store"
                 className="h-full w-40 bg-transparent px-3 text-sm placeholder:text-mist/70 focus:outline-none xl:w-52"
               />
-              <button type="submit" className="grid h-full w-9 place-items-center" aria-label="Search">
+              <button type="submit" className="grid h-full w-11 place-items-center" aria-label="Search">
                 <Search className="size-4" strokeWidth={1.5} />
               </button>
             </div>
           </form>
           <Link
             to="/safari-store/search"
-            className="grid size-9 place-items-center xl:hidden"
+            className="grid size-11 place-items-center xl:hidden"
             aria-label="Search the store"
           >
             <Search className="size-4" strokeWidth={1.5} />
           </Link>
           <Link
             to="/safari-store/cart"
-            className="label-caps inline-flex items-center gap-2 whitespace-nowrap"
+            className="label-caps inline-flex min-h-11 items-center gap-2 whitespace-nowrap"
             aria-label={`Store bag, ${count} ${count === 1 ? "item" : "items"}`}
           >
-            <ShoppingBag className="size-4" strokeWidth={1.5} />
+            <BagIcon className="size-[18px]" />
             <span className="tabular-nums">[{String(count).padStart(2, "0")}]</span>
           </Link>
         </div>
@@ -106,14 +109,14 @@ export function StoreNav() {
           className="flex items-center gap-5 overflow-x-auto px-5 pb-3 text-nowrap sm:px-8"
           aria-label="Store categories"
         >
-          <Link to="/safari-store/collections" className="label-caps text-mist">
+          <Link to="/safari-store/collections" className="label-caps inline-flex min-h-11 items-center text-mist">
             Collections
           </Link>
           {storeCategories.map((category) => (
             <Link
               key={category.key}
               to={`/safari-store/category/${category.key}`}
-              className={`label-caps ${
+              className={`label-caps inline-flex min-h-11 items-center ${
                 active(`/safari-store/category/${category.key}`)
                   ? "text-champagne"
                   : "text-mist"

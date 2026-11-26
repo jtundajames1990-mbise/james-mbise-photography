@@ -16,6 +16,7 @@ import {
   authRequestJson,
 } from "@/lib/api";
 import { btnOutline, btnPrimary, fieldClass, shell } from "@/lib/styles";
+import { BrandWordmark } from "@/components/site/BrandMark";
 
 type AuthMode = "signin" | "signup" | "reset";
 
@@ -321,7 +322,8 @@ export function Account() {
         {user ? (
           <div className="mt-10 grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
             <section className="h-fit border border-line bg-deep/60 p-6">
-              <p className="label-caps text-muted-foreground">Account</p>
+              <BrandWordmark compact />
+              <p className="label-caps mt-6 text-muted-foreground">Account</p>
               <dl className="mt-5 text-sm">
                 <div className="flex justify-between gap-4 border-b border-line py-3">
                   <dt className="text-muted-foreground">Email</dt>
@@ -478,7 +480,7 @@ export function Account() {
               </p>
               <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
                 Looking for the studio desk?{" "}
-                <Link to="/admin" className="underline underline-offset-4 hover:text-ivory">
+                <Link to="/admin" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ivory">
                   Open the studio sign-in
                 </Link>
                 .
@@ -486,13 +488,14 @@ export function Account() {
             </aside>
 
             <section className="border border-line bg-deep/60 p-6 sm:p-8">
-              <div className="flex gap-2 border-b border-line pb-4">
+              <BrandWordmark compact />
+              <div className="mt-6 flex gap-2 border-b border-line pb-4">
                 {(["signin", "signup"] as const).map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => switchMode(item)}
-                    className={`label-caps border px-3 py-2 transition-colors ${
+                    className={`label-caps inline-flex min-h-11 items-center border px-3 py-2 transition-colors ${
                       mode === item
                         ? "border-champagne bg-champagne/10 text-champagne"
                         : "border-transparent text-muted-foreground hover:border-line hover:text-ivory"
@@ -612,7 +615,7 @@ export function Account() {
                   </button>
 
                   {mode === "signin" && (
-                    <button type="button" onClick={() => switchMode("reset")} className="label-caps mt-4 text-muted-foreground underline underline-offset-4 hover:text-ivory">
+                    <button type="button" onClick={() => switchMode("reset")} className="label-caps mt-4 inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 hover:text-ivory">
                       Forgot your password?
                     </button>
                   )}

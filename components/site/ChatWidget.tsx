@@ -149,7 +149,7 @@ export function ChatWidget() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close chat"
-              className="grid size-8 place-items-center text-ivory/80 hover:text-ivory"
+              className="grid size-11 place-items-center text-ivory/80 hover:text-ivory"
             >
               <X className="size-4" />
             </button>

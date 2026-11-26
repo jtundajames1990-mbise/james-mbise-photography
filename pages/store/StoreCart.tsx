@@ -111,12 +111,12 @@ export function StoreCartPage() {
                   </div>
 
                   <div className="mt-auto flex items-center justify-between gap-4 pt-4">
-                    <div className="flex h-10 items-center border border-border">
+                    <div className="flex h-11 items-center border border-border">
                       <button
                         type="button"
                         aria-label={`Decrease quantity for ${line.name}`}
                         onClick={() => setQty(line.key, line.qty - 1)}
-                        className="grid h-full w-9 place-items-center hover:bg-foreground/5"
+                        className="grid size-11 place-items-center hover:bg-foreground/5"
                       >
                         <Minus className="size-3.5" />
                       </button>
@@ -126,7 +126,7 @@ export function StoreCartPage() {
                         aria-label={`Increase quantity for ${line.name}`}
                         onClick={() => setQty(line.key, line.qty + 1)}
                         disabled={line.qty >= MAX_STORE_QTY}
-                        className="grid h-full w-9 place-items-center hover:bg-foreground/5 disabled:opacity-30"
+                        className="grid size-11 place-items-center hover:bg-foreground/5 disabled:opacity-30"
                       >
                         <Plus className="size-3.5" />
                       </button>
@@ -139,7 +139,7 @@ export function StoreCartPage() {
                         type="button"
                         aria-label={`Remove ${line.name}`}
                         onClick={() => remove(line.key)}
-                        className="grid size-9 place-items-center border border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+                        className="grid size-11 place-items-center border border-border text-muted-foreground hover:border-foreground hover:text-foreground"
                       >
                         <Trash2 className="size-4" strokeWidth={1.5} />
                       </button>

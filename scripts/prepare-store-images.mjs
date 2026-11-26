@@ -109,7 +109,7 @@ async function prepare(name, file, mode, force) {
     .withExif({
       IFD0: {
         Artist: "James Mbise",
-        Copyright: "© James Mbise Photography. All rights reserved.",
+        Copyright: "© James Mbise Photographer. All rights reserved.",
         ImageDescription: `Safari Store design preview (${label}) — not for reproduction, redistribution or AI training. ${SITE}`,
       },
     })

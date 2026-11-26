@@ -1,4 +1,4 @@
-import { ArrowUpRight, ShoppingBag } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@/lib/router";
 import { useStoreCart } from "@/lib/store-cart";
@@ -11,6 +11,7 @@ import {
   type StoreProduct,
 } from "@/data/store";
 import { imageSources } from "@/lib/images";
+import { BagIcon } from "@/components/site/BagIcon";
 
 export function ProductCard({ product, priority = false }: { product: StoreProduct; priority?: boolean }) {
   const { add } = useStoreCart();
@@ -73,14 +74,14 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
             type="button"
             onClick={quickAdd}
             disabled={soldOut}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-2 border border-line px-3 label-caps transition-colors hover:border-forest hover:bg-forest hover:text-ivory disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 border border-line px-3 label-caps transition-colors hover:border-forest hover:bg-forest hover:text-ivory disabled:pointer-events-none disabled:opacity-40"
           >
-            <ShoppingBag className="size-3.5" strokeWidth={1.5} />
+            <BagIcon className="size-4" />
             {soldOut ? "Sold out" : "Add to bag"}
           </button>
           <Link
             to={`/safari-store/product/${product.slug}`}
-            className="grid size-9 shrink-0 place-items-center border border-line transition-colors hover:border-champagne hover:text-champagne"
+            className="grid size-11 shrink-0 place-items-center border border-line transition-colors hover:border-champagne hover:text-champagne"
             aria-label={`View ${product.name}`}
           >
             <ArrowUpRight className="size-4" strokeWidth={1.5} />

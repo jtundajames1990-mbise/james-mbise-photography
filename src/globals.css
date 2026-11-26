@@ -20,22 +20,23 @@
 
 /* ————— Brand palette ————— */
 :root {
-  --brand-charcoal: #202522;
-  --brand-charcoal-deep: #171c19;
-  --brand-forest: #263d30;
-  --brand-forest-hover: #345743;
-  --brand-ivory: #f5f3ed;
-  --brand-champagne: #c6a568;
-  --brand-mist: #c9cec7;
-  --brand-line: #465149;
+  --brand-charcoal: #171a18;
+  --brand-charcoal-deep: #101411;
+  --brand-forest: #183d32;
+  --brand-pine: #12372a;
+  --brand-forest-hover: #245446;
+  --brand-ivory: #f1ebdd;
+  --brand-champagne: #b79a62;
+  --brand-mist: #a6aaa4;
+  --brand-line: #3d4842;
   --brand-white: #ffffff;
 
   --destructive: #d9776a;
-  --chart-1: #c6a568;
-  --chart-2: #345743;
-  --chart-3: #c9cec7;
-  --chart-4: #465149;
-  --chart-5: #f5f3ed;
+  --chart-1: #b79a62;
+  --chart-2: #245446;
+  --chart-3: #a6aaa4;
+  --chart-4: #3d4842;
+  --chart-5: #f1ebdd;
 }
 
 @theme inline {
@@ -73,6 +74,7 @@
   --color-charcoal: var(--brand-charcoal);
   --color-deep: var(--brand-charcoal-deep);
   --color-forest: var(--brand-forest);
+  --color-pine: var(--brand-pine);
   --color-forest-hover: var(--brand-forest-hover);
   --color-ivory: var(--brand-ivory);
   --color-champagne: var(--brand-champagne);
@@ -89,13 +91,6 @@
 
 body {
   background-color: var(--background);
-  background-image: radial-gradient(
-    ellipse 120% 70% at 50% 0%,
-    rgba(255, 255, 255, 0.055),
-    rgba(255, 255, 255, 0) 62%
-  );
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--site-font);
   font-size: calc(1rem * var(--site-type));
@@ -169,6 +164,10 @@ body {
   --default-transition-duration: calc(150ms * var(--site-motion));
 }
 @layer base {
+  svg.lucide {
+    flex-shrink: 0;
+    stroke-width: 1.5;
+  }
   button, a { transition-duration: calc(150ms * var(--site-motion)); }
   @media (prefers-reduced-motion: reduce) {
     button, a { transition-duration: 0ms; }
@@ -178,7 +177,7 @@ body {
 /* ————— Editorial typography and print-room detailing ————— */
 
 .font-display {
-  font-family: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.018em;
 }
@@ -293,15 +292,15 @@ body {
 
 /* ————— Safari Store palette ————— */
 @theme inline {
-  --color-store-forest: #263d30;
-  --color-store-sand: #c6a568;
-  --color-store-gold: #c6a568;
-  --color-store-paper: #f5f3ed;
-  --color-store-charcoal: #202522;
+  --color-store-forest: var(--brand-forest);
+  --color-store-sand: var(--brand-champagne);
+  --color-store-gold: var(--brand-champagne);
+  --color-store-paper: var(--brand-ivory);
+  --color-store-charcoal: var(--brand-charcoal);
 }
 
 .store-display {
-  font-family: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.015em;
 }

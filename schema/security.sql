@@ -44,7 +44,7 @@ CREATE TABLE app.security_limiter (
 CREATE TABLE app.security_settings (
   id integer PRIMARY KEY,
   overlay_enabled boolean NOT NULL DEFAULT false,
-  overlay_text text NOT NULL DEFAULT '© James Mbise Photography',
+  overlay_text text NOT NULL DEFAULT '© James Mbise Photographer',
   overlay_opacity integer NOT NULL DEFAULT 16,
   rate_limit_enabled boolean NOT NULL DEFAULT true,
   log_retention_days integer NOT NULL DEFAULT 30,

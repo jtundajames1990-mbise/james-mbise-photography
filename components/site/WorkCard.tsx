@@ -10,6 +10,7 @@ type Props = {
   showPrice?: boolean;
   priority?: boolean;
   uniform?: boolean;
+  tone?: "dark" | "light";
   className?: string;
 };
 
@@ -20,6 +21,7 @@ export function WorkCard({
   showPrice = false,
   priority = false,
   uniform = false,
+  tone = "dark",
   className = "",
 }: Props) {
   const aspect = uniform
@@ -32,7 +34,7 @@ export function WorkCard({
 
   const body = (
     <>
-      <div className={`img-zoom relative overflow-hidden bg-secondary ${aspect}`}>
+      <div className={`img-zoom relative overflow-hidden ${tone === "light" ? "bg-charcoal/5" : "bg-secondary"} ${aspect}`}>
         <img
           src={work.image}
           {...sources}
@@ -42,9 +44,9 @@ export function WorkCard({
           fetchPriority={priority ? "high" : "auto"}
           className="h-full w-full object-cover"
         />
-        <div className="pointer-events-none absolute inset-0 bg-deep/0 group-hover:bg-deep/15" />
+        <div className={`pointer-events-none absolute inset-0 ${tone === "light" ? "bg-charcoal/0 group-hover:bg-charcoal/10" : "bg-deep/0 group-hover:bg-deep/15"}`} />
         {variant === "link" && (
-          <span className="pointer-events-none absolute right-4 top-4 grid size-9 place-items-center bg-background/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <span className={`pointer-events-none absolute right-4 top-4 grid size-9 place-items-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${tone === "light" ? "bg-ivory/95 text-charcoal" : "bg-background/90"}`}>
             <ArrowUpRight className="size-4" strokeWidth={1.5} />
           </span>
         )}
@@ -54,12 +56,12 @@ export function WorkCard({
           <h3 className="font-display type-card">
             {work.title}
           </h3>
-          <p className="label-caps mt-1.5 text-muted-foreground">
+          <p className={`label-caps mt-1.5 ${tone === "light" ? "text-charcoal/60" : "text-muted-foreground"}`}>
             {work.location} — {work.year}
           </p>
         </div>
         {showPrice && (
-          <p className="label-caps whitespace-nowrap pt-1 text-muted-foreground">
+          <p className={`label-caps whitespace-nowrap pt-1 ${tone === "light" ? "text-charcoal/60" : "text-muted-foreground"}`}>
             From {money(120)}
           </p>
         )}

@@ -1,4 +1,4 @@
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, X } from "lucide-react";
 import { Link } from "@/lib/router";
 import { useCart } from "@/lib/cart";
 import {
@@ -15,6 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { btnPrimary } from "@/lib/styles";
+import { BagIcon } from "@/components/site/BagIcon";
 
 export function CartSheet() {
   const {
@@ -48,6 +49,7 @@ export function CartSheet() {
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
+            <BagIcon className="mb-2 size-10 text-champagne" />
             <p className="font-display text-3xl">Your bag is empty.</p>
             <p className="max-w-[26ch] text-sm text-muted-foreground">
               Every photograph is printed to order. Find a piece for your wall in
@@ -98,26 +100,26 @@ export function CartSheet() {
                         <div className="flex items-center border border-border">
                           <button
                             type="button"
-                            className="grid h-8 w-8 place-items-center text-sm hover:bg-foreground/5"
+                            className="grid size-11 place-items-center hover:bg-foreground/5"
                             aria-label={`Decrease quantity of ${work.title}`}
                             onClick={() => setQty(line.key, line.qty - 1)}
                           >
-                            −
+                            <Minus className="size-3.5" />
                           </button>
                           <span className="w-7 text-center text-sm tabular-nums">{line.qty}</span>
                           <button
                             type="button"
-                            className="grid h-8 w-8 place-items-center text-sm hover:bg-foreground/5"
+                            className="grid size-11 place-items-center hover:bg-foreground/5"
                             aria-label={`Increase quantity of ${work.title}`}
                             onClick={() => setQty(line.key, line.qty + 1)}
                           >
-                            +
+                            <Plus className="size-3.5" />
                           </button>
                         </div>
                         <button
                           type="button"
                           onClick={() => remove(line.key)}
-                          className="inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                          className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
                           <X className="size-3" /> Remove
                         </button>

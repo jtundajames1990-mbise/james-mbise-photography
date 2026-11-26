@@ -49,6 +49,13 @@ const slides: Slide[] = [
     alt: "Three insulated bottles printed with elephant, giraffe and leopard photographs on a vehicle bonnet",
   },
   {
+    image: "/photos/store/category-gifts.jpg",
+    name: "Exclusive Collections",
+    tagline: "Considered gift sets and paired editions, wrapped for the journey home.",
+    to: "/safari-store/category/gifts",
+    alt: "A curated safari gift set with field accessories and wildlife merchandise on a timber table",
+  },
+  {
     image: "/photos/store/hero-batiki.jpg",
     name: "African Batiki",
     tagline: "Indigo, ochre and pattern that travels — batik-inspired cloth for the everyday.",
@@ -75,7 +82,6 @@ const control =
 export function StoreHeroSlider() {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(true);
   const [mounted, setMounted] = useState<Set<number>>(() => new Set([0, 1]));
 
@@ -101,10 +107,10 @@ export function StoreHeroSlider() {
   }, [index]);
 
   useEffect(() => {
-    if (paused || hovered || !visible) return;
+    if (paused || !visible) return;
     const timer = window.setTimeout(() => setIndex((value) => (value + 1) % slides.length), AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, hovered, visible]);
+  }, [index, paused, visible]);
 
   const goTo = useCallback((next: number) => {
     setIndex(((next % slides.length) + slides.length) % slides.length);
@@ -117,8 +123,6 @@ export function StoreHeroSlider() {
       aria-roledescription="carousel"
       aria-label="Safari Store collections"
       className="relative isolate flex min-h-[33rem] flex-col overflow-hidden bg-store-forest text-ivory sm:min-h-[37rem] lg:min-h-[42rem] xl:min-h-[46rem]"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
           event.preventDefault();
@@ -162,7 +166,7 @@ export function StoreHeroSlider() {
 
       <div className={`${shell} relative z-10 flex flex-1 flex-col justify-between py-8 sm:py-10`}>
         <div className="flex items-start justify-between gap-4">
-          <p className="label-caps text-store-sand">James Mbise · Safari Store</p>
+          <p className="label-caps text-store-sand">James Mbise Photographer · Safari Store</p>
           <p className="label-caps tabular-nums text-ivory/70">
             {String(index + 1).padStart(2, "0")} <span className="text-ivory/35">/</span>{" "}
             {String(slides.length).padStart(2, "0")}
@@ -200,7 +204,7 @@ export function StoreHeroSlider() {
                 onClick={() => goTo(position)}
                 aria-label={`Show ${slide.name}`}
                 aria-current={position === index ? "true" : undefined}
-                className="group grid h-8 w-7 place-items-center"
+                className="group grid size-11 place-items-center"
               >
                 <span
                   className={`h-1 transition-all duration-300 ${
@@ -216,10 +220,7 @@ export function StoreHeroSlider() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setHovered(false);
-                setPaused((value) => !value);
-              }}
+              onClick={() => setPaused((value) => !value)}
               className={control}
               aria-label={paused ? "Play the collection slideshow" : "Pause the collection slideshow"}
             >

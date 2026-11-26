@@ -10,15 +10,19 @@ const OUTPUT = path.join(ROOT, "public/photos");
 const MAX_EDGE = 1280;
 const QUALITY = 82;
 
-const CREDIT = "© James Mbise Photography";
+const CREDIT = "© James Mbise Photographer";
 const SITE = "jamesmbise.photo";
 
 function tile() {
   return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300">
-      <g transform="rotate(-27 210 150)" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif">
-        <text x="210" y="140" text-anchor="middle" font-size="17" letter-spacing="1.6" opacity="0.15">© James Mbise Photography</text>
-        <text x="210" y="164" text-anchor="middle" font-size="10" letter-spacing="3.4" opacity="0.10">JAMESMBISE.PHOTO</text>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300">
+      <g transform="rotate(-24 230 150)" opacity="0.14" font-family="Georgia, 'Times New Roman', serif" fill="#ffffff" stroke="#000000" stroke-opacity="0.22" stroke-width="0.6" paint-order="stroke">
+        <g transform="translate(66 70) scale(1.55)" fill="none" stroke="#ffffff">
+          <path d="M32 4a28 28 0 1 1-24.25 42" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25 45V15l9 12 9-12v30M25 15v30c0 7-8 8-10 2" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="miter"/>
+        </g>
+        <text x="280" y="133" font-size="18" letter-spacing="2.1">JAMES MBISE</text>
+        <text x="282" y="158" font-family="Arial, sans-serif" font-size="9" letter-spacing="3.6">PHOTOGRAPHER</text>
       </g>
     </svg>`,
   );
@@ -53,7 +57,7 @@ async function protect(file) {
     .withExif({
       IFD0: {
         Artist: "James Mbise",
-        Copyright: "© James Mbise Photography. All rights reserved.",
+        Copyright: "© James Mbise Photographer. All rights reserved.",
         ImageDescription: `Licensed web preview of ${path.parse(file).name} — not for reproduction, redistribution or AI training. ${SITE}`,
       },
     })

@@ -8,6 +8,7 @@ import { storeCategories, tzs } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { StoreHeroSlider } from "@/components/store/StoreHeroSlider";
 import { ProductCard } from "@/components/store/ProductCard";
+import { CategoryIcon } from "@/components/store/CategoryIcon";
 import { DemoNotice } from "@/components/store/DemoNotice";
 import { imageSources } from "@/lib/images";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
@@ -20,7 +21,7 @@ export function StoreHome() {
   const [error, setError] = useState("");
 
   usePageMeta({
-    title: "Safari Store — Take the Wild With You — James Mbise",
+    title: "Safari Store — Take the Wild With You — James Mbise Photographer",
     description:
       "Safari clothing, field gear, batik-inspired textiles, wildlife T-shirts, mugs, bottles and framed photography prints by James Mbise. Shop the Safari Store.",
     path: "/safari-store",
@@ -79,6 +80,9 @@ export function StoreHome() {
                 className="aspect-[5/4] w-full object-cover opacity-90 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-100"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-store-charcoal/85 via-store-charcoal/15 to-transparent" />
+              <span className="absolute left-4 top-4 grid size-11 place-items-center border border-ivory/35 bg-charcoal/45 text-ivory backdrop-blur-sm">
+                <CategoryIcon category={category.key} className="size-5" />
+              </span>
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <p className="store-display text-xl text-ivory">{category.name}</p>
                 <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-ivory/75">
@@ -90,11 +94,11 @@ export function StoreHome() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-secondary/40">
+      <section className="border-y border-ivory/15 bg-forest text-ivory">
         <div className={`${shell} py-16 lg:py-20`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="label-caps text-muted-foreground">Featured pieces</p>
+              <p className="label-caps text-ivory/60">Featured pieces</p>
               <h2 className="font-display type-section mt-2">Field favourites.</h2>
             </div>
             <Link

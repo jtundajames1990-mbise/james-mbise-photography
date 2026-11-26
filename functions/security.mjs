@@ -19,7 +19,7 @@ const LIMITS = {
 const BOT_RE = /bot\b|crawl|spider|scrapy|headless|python-requests|python-urllib|curl\/|wget|libwww|go-http-client|httpclient|okhttp|java\/|phantomjs|puppeteer|playwright/i;
 const DEFAULTS = {
   overlay_enabled: false,
-  overlay_text: '© James Mbise Photography',
+  overlay_text: '© James Mbise Photographer',
   overlay_opacity: 16,
   rate_limit_enabled: true,
   log_retention_days: 30,

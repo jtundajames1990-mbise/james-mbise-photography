@@ -1,6 +1,7 @@
+import { ArrowUp } from "lucide-react";
 import { Link } from "@/lib/router";
 import { shell } from "@/lib/styles";
-import { BrandMark } from "@/components/site/BrandMark";
+import { BrandWordmark } from "@/components/site/BrandMark";
 
 const links = [
   { to: "/work", label: "Work" },
@@ -26,9 +27,8 @@ export function SiteFooter() {
     <footer className="mt-auto border-t border-forest/70 bg-deep">
       <div className={`${shell} grid gap-12 py-14 md:grid-cols-[1.6fr_1fr_1fr] lg:py-20`}>
         <div>
-          <Link to="/" className="inline-flex items-center gap-3">
-            <BrandMark className="size-9" />
-            <span className="font-display text-2xl tracking-[0.18em]">JAMES MBISE</span>
+          <Link to="/" className="inline-flex min-h-11 items-center hover:opacity-75 sm:min-h-0">
+            <BrandWordmark />
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
             Wildlife photography from Tanzania. Editioned prints made to order
@@ -44,7 +44,7 @@ export function SiteFooter() {
               <li key={link.to}>
                 <Link
                   to={link.to}
-                  className="text-sm text-ivory/85 transition-colors hover:text-champagne"
+                  className="inline-flex min-h-11 items-center text-sm text-ivory/85 transition-colors hover:text-champagne sm:min-h-0"
                 >
                   {link.label}
                 </Link>
@@ -59,7 +59,7 @@ export function SiteFooter() {
             <li>
               <a
                 href="mailto:hello@jamesmbise.photo"
-                className="underline underline-offset-4 hover:text-champagne"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-champagne sm:min-h-0"
               >
                 hello@jamesmbise.photo
               </a>
@@ -71,7 +71,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/safari-store/shipping-returns"
-                className="underline underline-offset-4 hover:text-champagne"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-champagne sm:min-h-0"
               >
                 Shipping &amp; returns
               </Link>
@@ -79,7 +79,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/account"
-                className="underline underline-offset-4 hover:text-champagne"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-champagne sm:min-h-0"
               >
                 Your account
               </Link>
@@ -87,7 +87,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/admin"
-                className="text-xs text-mist underline underline-offset-4 hover:text-champagne"
+                className="inline-flex min-h-11 items-center text-xs text-mist underline underline-offset-4 hover:text-champagne sm:min-h-0"
               >
                 Studio desk
               </Link>
@@ -103,7 +103,7 @@ export function SiteFooter() {
           <p>
             © {new Date().getFullYear()} James Mbise. All photographs are original works —
             no reproduction, redistribution or AI training.{" "}
-            <Link to="/licensing" className="underline underline-offset-4 hover:text-champagne">
+            <Link to="/licensing" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-champagne sm:min-h-0">
               Image licensing
             </Link>
           </p>
@@ -112,9 +112,9 @@ export function SiteFooter() {
             <button
               type="button"
               onClick={toTop}
-              className="label-caps text-mist underline underline-offset-4 transition-colors hover:text-champagne"
+              className="label-caps inline-flex min-h-11 items-center gap-2 text-mist underline underline-offset-4 transition-colors hover:text-champagne"
             >
-              Back to top ↑
+              Back to top <ArrowUp className="size-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>

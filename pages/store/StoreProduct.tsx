@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Minus, Plus, Share2, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Check, Minus, Plus, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/lib/router";
 import { getProduct } from "@/lib/store-client";
@@ -21,6 +21,7 @@ import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DemoNotice } from "@/components/store/DemoNotice";
 import { imageSources } from "@/lib/images";
+import { BagIcon } from "@/components/site/BagIcon";
 
 const PHOTOGRAPHY_CATEGORIES = new Set(["tshirts", "mugs", "bottles", "gifts"]);
 
@@ -352,7 +353,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
               disabled={soldOut}
               className="inline-flex h-12 flex-1 items-center justify-center gap-2 border border-forest bg-forest px-6 label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
             >
-              <ShoppingBag className="size-4" strokeWidth={1.5} />
+              <BagIcon className="size-[18px]" />
               {soldOut ? "Sold out" : "Add to cart"}
             </button>
             <button
