@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Minus, Plus, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/lib/router";
+import { ApiError } from "@/lib/api";
 import { getProduct } from "@/lib/store-client";
-import { MAX_STORE_QTY, useStoreCart } from "@/lib/store-cart";
+import { MAX_STORE_QTY, useStoreCartActions } from "@/lib/store-cart";
 import { usePageMeta, productJsonLd } from "@/lib/meta";
 import { shell } from "@/lib/styles";
 import {
@@ -27,13 +28,14 @@ const PHOTOGRAPHY_CATEGORIES = new Set(["tshirts", "mugs", "bottles", "gifts"]);
 
 export function StoreProductPage({ slug }: { slug: string }) {
   const { navigate } = useRouter();
-  const { add } = useStoreCart();
+  const { add } = useStoreCartActions();
   const [product, setProduct] = useState<StoreProduct | null>(null);
   const [related, setRelated] = useState<StoreProduct[]>([]);
   const [design, setDesign] = useState<{ name: string; subject: string; collection: string } | null>(null);
   const [catalogue, setCatalogue] = useState<"live" | "demo">("demo");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [selections, setSelections] = useState<StoreCartSelection>({});
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
@@ -60,15 +62,15 @@ export function StoreProductPage({ slug }: { slug: string }) {
   });
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
     setLoading(true);
-    setError("");
+    setError(null);
     setProduct(null);
     setActiveImage(0);
     setQty(1);
-    getProduct(slug)
+    getProduct(slug, controller.signal)
       .then((data) => {
-        if (!alive) return;
+        if (controller.signal.aborted) return;
         setProduct(data.product);
         setRelated(data.related);
         setDesign(data.design);
@@ -77,14 +79,12 @@ export function StoreProductPage({ slug }: { slug: string }) {
         setLoading(false);
       })
       .catch((cause: Error) => {
-        if (!alive) return;
-        setError(cause.message);
+        if (controller.signal.aborted) return;
+        setError(cause instanceof ApiError ? cause : new ApiError(cause.message, "request_failed"));
         setLoading(false);
       });
-    return () => {
-      alive = false;
-    };
-  }, [slug]);
+    return () => controller.abort();
+  }, [slug, retry]);
 
   const price = useMemo(
     () => (product ? variantPrice(product, selections) : 0),
@@ -125,6 +125,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
     }
   }
 
+  const notFound = !loading && !product && (!error || error.status === 404 || error.code === "not_found");
+
   if (loading) {
     return (
       <StoreLayout>
@@ -147,11 +149,24 @@ export function StoreProductPage({ slug }: { slug: string }) {
       <StoreLayout>
         <main className={`${shell} flex min-h-[50vh] flex-col items-start justify-center py-20`}>
           <p className="label-caps text-muted-foreground">Safari Store</p>
-          <h1 className="font-display type-page mt-3">This piece is not here.</h1>
+          <h1 className="font-display type-page mt-3">
+            {notFound ? "This piece is not here." : "The store is taking a moment."}
+          </h1>
           <p className="mt-4 max-w-md text-base text-muted-foreground">
-            {error || "That product may have been removed or renamed."}
+            {notFound
+              ? "That product may have been removed or renamed."
+              : error?.message || "We could not load this product just now. Please try again."}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
+            {!notFound && (
+              <button
+                type="button"
+                onClick={() => setRetry((value) => value + 1)}
+                className="label-caps inline-flex h-12 items-center border border-forest bg-forest px-6 text-ivory hover:border-forest-hover hover:bg-forest-hover"
+              >
+                Try again
+              </button>
+            )}
             <Link
               to="/safari-store/collections"
               className="label-caps inline-flex h-12 items-center border border-forest bg-forest px-6 text-ivory hover:border-forest-hover hover:bg-forest-hover"
@@ -200,6 +215,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
                   ? `${product.name} — view ${activeImage + 1}${product.demo ? " (design preview)" : ""}`
                   : `${product.name}${product.demo ? " — design preview" : ""}`
               }
+              width={1200}
+              height={1500}
               decoding="async"
               fetchPriority="high"
               className="aspect-[4/5] w-full object-cover"
@@ -222,6 +239,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
                     src={image}
                     {...imageSources(image, "96px")}
                     alt=""
+                    width={96}
+                    height={96}
                     loading="lazy"
                     decoding="async"
                     className="aspect-square w-full object-cover"

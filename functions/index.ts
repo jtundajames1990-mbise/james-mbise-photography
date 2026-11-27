@@ -2,7 +2,7 @@ import { createDatabaseClient, createSiteContext, requireUser, errorResponse, Ba
 import { application } from './routes.mjs';
 import { createFirestoreDb } from './firestore.mjs';
 import { createIdTokenVerifier } from './firebase-auth.mjs';
-import { ensureFirestoreMigrated } from './migrate.mjs';
+import { ensureFirestoreMigrated, shouldUseLegacyFallback } from './migrate.mjs';
 
 function database() {
   const serviceAccount = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
@@ -15,7 +15,7 @@ function database() {
 }
 
 const { db, backend, legacy } = database();
-const migration: { status: string; completedAt?: string; copied?: number; code?: string; completed?: number; total?: number; table?: string; httpStatus?: number } = {
+const migration: { status: string; completedAt?: string; copied?: number; code?: string; detail?: string; stage?: string; completed?: number; total?: number; table?: string; httpStatus?: number } = {
   status: backend === 'firestore' ? 'pending' : 'skipped',
 };
 let migrationRun = null;
@@ -44,6 +44,8 @@ function migrate() {
     .catch(error => {
       migration.status = 'failed';
       migration.code = (error as { code?: string })?.code || 'migration_failed';
+      migration.detail = (error as { detail?: string })?.detail || '';
+      migration.stage = (error as { stage?: string })?.stage || '';
       retryAt = Date.now() + 5 * 60 * 1000;
       migrationRun = null;
     });
@@ -54,21 +56,41 @@ const verifyIdToken = createIdTokenVerifier({
   apiKey: Deno.env.get('FIREBASE_WEB_API_KEY') || undefined,
 });
 
+const migrationHealth = () => ({
+  migration: migration.status,
+  ...(migration.code ? { migrationCode: migration.code } : {}),
+  ...(migration.detail ? { migrationDetail: migration.detail } : {}),
+  ...(migration.stage ? { migrationStage: migration.stage } : {}),
+  ...(migration.table ? { migrationTable: migration.table } : {}),
+  ...(migration.httpStatus ? { migrationHttpStatus: migration.httpStatus } : {}),
+  ...(migration.completed !== undefined ? { migrationCompleted: migration.completed, migrationTotal: migration.total } : {}),
+});
+
 const handle = application({
   db,
   requireUser,
   verifyIdToken,
   BackendError,
   backend,
-  health: () => ({
-    migration: migration.status,
-    ...(migration.code ? { migrationCode: migration.code } : {}),
-    ...(migration.table ? { migrationTable: migration.table } : {}),
-    ...(migration.httpStatus ? { migrationHttpStatus: migration.httpStatus } : {}),
-    ...(migration.completed !== undefined ? { migrationCompleted: migration.completed, migrationTotal: migration.total } : {}),
-    auth: 'firebase',
-  }),
+  health: () => ({ ...migrationHealth(), auth: 'firebase' }),
 });
+
+const legacyHandle = legacy && backend === 'firestore'
+  ? application({
+      db: legacy,
+      requireUser,
+      verifyIdToken,
+      BackendError,
+      backend: 'sites',
+      health: () => ({ ...migrationHealth(), firestoreFallback: true, auth: 'firebase' }),
+    })
+  : null;
+
+function activeHandle() {
+  // A marker-read quota failure happens before any Firestore rows are copied.
+  if (legacyHandle && shouldUseLegacyFallback(migration)) return legacyHandle;
+  return handle;
+}
 
 Deno.serve(async request => {
   let context;
@@ -77,7 +99,7 @@ Deno.serve(async request => {
     // reach the Function; the platform identity is still read from its own header.
     context = createSiteContext(request, { forwardApplicationCredentials: true });
     await migrate();
-    return await handle(context);
+    return await activeHandle()(context);
   }
   catch (error) {
     const path = new URL(request.url).pathname;

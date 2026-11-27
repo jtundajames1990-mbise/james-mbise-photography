@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 96" fill="none">
   <g transform="translate(4 4)">
-    <path d="M32 4a28 28 0 1 1-24.25 42" stroke="#B79A62" stroke-width="1.75" stroke-linecap="round"/>
-    <path d="M25 45V15l9 12 9-12v30M25 15v30c0 7-8 8-10 2" stroke="#171A18" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="miter"/>
+    <path d="M32 4a28 28 0 1 1-24.25 42" stroke="#C5A46D" stroke-width="1.75" stroke-linecap="round"/>
+    <path d="M25 45V15l9 12 9-12v30M25 15v30c0 7-8 8-10 2" stroke="#101713" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="miter"/>
   </g>
-  <text x="106" y="49" fill="#171A18" font-family="'Cormorant Garamond', Georgia, serif" font-size="35" font-weight="600" letter-spacing="3.2">JAMES MBISE</text>
-  <text x="108" y="72" fill="#171A18" opacity=".68" font-family="Manrope, Arial, sans-serif" font-size="10" font-weight="500" letter-spacing="5.4">PHOTOGRAPHER</text>
+  <text x="106" y="49" fill="#101713" font-family="'Cormorant Garamond', Georgia, serif" font-size="35" font-weight="600" letter-spacing="3.2">JAMES MBISE</text>
+  <text x="108" y="72" fill="#101713" opacity=".68" font-family="Manrope, Arial, sans-serif" font-size="10" font-weight="500" letter-spacing="5.4">PHOTOGRAPHER</text>
 </svg>

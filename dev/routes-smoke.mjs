@@ -485,6 +485,20 @@ expect(
 expect("store order awaits payment", storeOrder.data.order.status === "awaiting_payment" && storeOrder.data.order.paymentStatus === "pending");
 expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && (await tableRows("store_products")).length === 0);
 
+const cacheProbeStart = firestoreHarness?.queries.length ?? 0;
+const cachedListOne = await call("GET", "/api/store/products?limit=48&includeNewest=true");
+const cachedListTwo = await call("GET", "/api/store/products?limit=48&includeNewest=true");
+expect("newest products come from real catalogue dates", cachedListOne.data.newest?.length === 4
+  && cachedListOne.data.newest.every((product, index, list) => index === 0
+    || String(list[index - 1].createdAt) >= String(product.createdAt))
+  && cachedListOne.data.newest.every((product) => product.status === "active"));
+if (useFirestore) {
+  const cacheQueries = firestoreHarness.queries.slice(cacheProbeStart)
+    .filter((query) => query.collection === "store_products" || query.collection === "store_orders");
+  expect("public catalogue and reservation reads are cached", cacheQueries.length === 2,
+    JSON.stringify(cacheQueries.map((query) => query.collection)));
+}
+
 const storeRetry = await call("POST", "/api/store/orders", {
   key: storeKey,
   name: "Store Test",
@@ -921,15 +935,13 @@ expect(
 );
 
 // ---- variant reservation regressions ------------------------------------
-const variantFixture = {
-  id: crypto.randomUUID(),
+const variantCreated = await call("POST", "/api/admin/store/products", {
   slug: "smoke-variant-stock",
   name: "Smoke Variant Stock",
   category: "clothing",
   summary: "A fixture for checking stock reservations by selected variant option.",
   description: "Created by the smoke test to verify mixed-variant cart stock validation.",
-  price_tzs: 50000,
-  compare_at_tzs: null,
+  price: 50000,
   image: "/photos/james-ascent.jpg",
   gallery: ["/photos/james-ascent.jpg"],
   variants: [
@@ -951,21 +963,25 @@ const variantFixture = {
   featured: false,
   demo: false,
   status: "active",
-  design_id: null,
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-};
-await seedRows("store_products", [variantFixture]);
-await seedRows("store_orders", [{
-  id: crypto.randomUUID(),
-  status: "awaiting_payment",
-  stock_committed: false,
-  items: [{
-    slug: variantFixture.slug,
-    qty: 2,
-    selections: { size: "m", colour: "sand" },
-  }],
-}]);
+});
+expect("admin creates a mixed-variant stock fixture", variantCreated.status === 201, JSON.stringify(variantCreated.data).slice(0, 200));
+const variantFixture = variantCreated.data.product;
+const variantCheckout = (items) => call("POST", "/api/store/orders", {
+  key: crypto.randomUUID(),
+  name: "Variant Stock Test",
+  email: "variant-stock@example.com",
+  phone: "+255 700 222 333",
+  country: "Tanzania",
+  city: "Arusha",
+  address: "5 Ngome Road",
+  shippingZoneId: zone.data.zone.id,
+  paymentMethod: "card",
+  items,
+});
+const initialVariantReservation = await variantCheckout([
+  { slug: variantFixture.slug, selections: { size: "m", colour: "sand" }, qty: 2 },
+]);
+expect("initial variant reservation is created through checkout", initialVariantReservation.status === 201, JSON.stringify(initialVariantReservation.data).slice(0, 200));
 
 const variantDetail = await call("GET", `/api/store/products/${variantFixture.slug}`);
 const variantOptionStock = Object.fromEntries(variantDetail.data.product.variants.map((group) => [
@@ -981,18 +997,6 @@ expect(
   JSON.stringify(variantOptionStock),
 );
 
-const variantCheckout = (items) => call("POST", "/api/store/orders", {
-  key: crypto.randomUUID(),
-  name: "Variant Stock Test",
-  email: "variant-stock@example.com",
-  phone: "+255 700 222 333",
-  country: "Tanzania",
-  city: "Arusha",
-  address: "5 Ngome Road",
-  shippingZoneId: zone.data.zone.id,
-  paymentMethod: "card",
-  items,
-});
 const variantOrdersBefore = (await tableRows("store_orders")).length;
 const sharedOptionOversell = await variantCheckout([
   { slug: variantFixture.slug, selections: { colour: "sand", size: "l" }, qty: 3 },
@@ -1044,12 +1048,10 @@ expect(
   JSON.stringify(variantOptionStockAfter),
 );
 
-await seedRows("store_orders", [{
-  id: crypto.randomUUID(),
-  status: "awaiting_payment",
-  stock_committed: false,
-  items: [{ slug: "still-water-mug", qty: 2, selections: {} }],
-}]);
+const fallbackReservation = await variantCheckout([
+  { slug: "still-water-mug", selections: {}, qty: 2 },
+]);
+expect("product-level reservation is created through checkout", fallbackReservation.status === 201, JSON.stringify(fallbackReservation.data).slice(0, 200));
 const fallbackDetail = await call("GET", "/api/store/products/still-water-mug");
 expect(
   "products without variants retain product-level reservations",

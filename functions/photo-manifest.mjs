@@ -4,102 +4,102 @@ export const PHOTOS = [
     "file": "/photos/james-ascent.jpg",
     "width": 853,
     "height": 1280,
-    "bytes": 203994
+    "bytes": 95738
   },
   {
     "file": "/photos/james-atlas.jpg",
     "width": 853,
     "height": 1280,
-    "bytes": 238575
+    "bytes": 116748
   },
   {
     "file": "/photos/james-chiaroscuro.jpg",
     "width": 853,
     "height": 1280,
-    "bytes": 201016
+    "bytes": 96702
   },
   {
     "file": "/photos/james-dunes.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 159931
+    "bytes": 70808
   },
   {
     "file": "/photos/james-harvest.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 176900
+    "bytes": 86402
   },
   {
     "file": "/photos/james-north-ridge.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 266288
+    "bytes": 120361
   },
   {
     "file": "/photos/james-portrait.jpg",
     "width": 853,
     "height": 1280,
-    "bytes": 179950
+    "bytes": 86748
   },
   {
     "file": "/photos/james-silence.jpg",
     "width": 853,
     "height": 1280,
-    "bytes": 180813
+    "bytes": 85098
   },
   {
     "file": "/photos/james-still-water.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 213098
+    "bytes": 115704
   },
   {
     "file": "/photos/james-the-crossing.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 249764
+    "bytes": 135933
   },
   {
     "file": "/photos/james-undertow.jpg",
     "width": 1280,
     "height": 853,
-    "bytes": 214415
+    "bytes": 100860
   },
   {
     "file": "/photos/rental-canon-600.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 67714
+    "bytes": 35460
   },
   {
     "file": "/photos/rental-canon-r5.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 94001
+    "bytes": 53570
   },
   {
     "file": "/photos/rental-sigma-150600.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 56372
+    "bytes": 29378
   },
   {
     "file": "/photos/rental-sony-200600.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 70310
+    "bytes": 40003
   },
   {
     "file": "/photos/rental-sony-a1.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 85735
+    "bytes": 47469
   },
   {
     "file": "/photos/rental-teleconverter.jpg",
     "width": 1024,
     "height": 1024,
-    "bytes": 71077
+    "bytes": 34423
   }
 ];

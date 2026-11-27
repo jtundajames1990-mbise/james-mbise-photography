@@ -9,9 +9,10 @@
 //   from(table).select(cols).eq(col, value).order(col, { ascending }).limit(n)
 //   .insert(record).insertIfAbsent(record, { onConflict }).update(patch).delete()
 //
-// Reads list a collection and filter in memory. That keeps the current query
-// semantics (including compare-and-set updates) without maintaining composite
-// indexes; the studio dataset is small enough for this to stay inexpensive.
+// Supported reads use Firestore structured queries so filtering, ordering,
+// limits and projections happen server-side. Unsupported query shapes and
+// missing composite indexes retain the in-memory fallback. Writes keep their
+// explicit preconditions for compare-and-set updates and conflict handling.
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SCOPE = "https://www.googleapis.com/auth/datastore";
@@ -119,20 +120,30 @@ async function signJwt(account, nowSeconds) {
 }
 
 async function fetchAccessToken(account, fetchImpl) {
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const assertion = await signJwt(account, nowSeconds);
-  const response = await fetchImpl(TOKEN_URL, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
-  if (!response.ok) throw new FirestoreError("firestore_not_configured", 503);
+  let assertion;
+  try {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    assertion = await signJwt(account, nowSeconds);
+  } catch {
+    throw new FirestoreError("firestore_not_configured", 503, "token_signing_failed");
+  }
+  let response;
+  try {
+    response = await fetchImpl(TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion,
+      }),
+    });
+  } catch {
+    throw new FirestoreError("firestore_not_configured", 503, "token_network_error");
+  }
+  if (!response.ok) throw new FirestoreError("firestore_not_configured", 503, `token_http_${response.status}`);
   const payload = await response.json().catch(() => null);
   if (!payload || typeof payload.access_token !== "string") {
-    throw new FirestoreError("firestore_not_configured", 503);
+    throw new FirestoreError("firestore_not_configured", 503, "token_invalid_response");
   }
   const expiresIn = Number(payload.expires_in) || 3600;
   return { token: payload.access_token, expiresAt: Date.now() + Math.max(60, expiresIn - 120) * 1000 };
@@ -220,6 +231,71 @@ function project(record, projection) {
   return result;
 }
 
+function isSimpleField(column) {
+  return typeof column === "string"
+    && /^[A-Za-z_][A-Za-z0-9_]*$/.test(column)
+    && column !== "__name__";
+}
+
+function isEqualityValue(value) {
+  return value === null
+    || typeof value === "boolean"
+    || typeof value === "string"
+    || (typeof value === "number" && Number.isFinite(value));
+}
+
+function structuredQueryFor(table, filters, projection, limitN, orderBy) {
+  if (!filters.every(([column, value]) => isSimpleField(column) && isEqualityValue(value))) return null;
+  // Legacy ID_TABLES documents can omit id and inherit it from their name.
+  if (ID_TABLES.has(table) && (
+    filters.some(([column]) => column === "id") || orderBy?.[0] === "id"
+  )) return null;
+
+  const query = {};
+  const fieldFilters = filters.map(([column, value]) => ({
+    fieldFilter: {
+      field: { fieldPath: column },
+      op: "EQUAL",
+      value: toValue(value),
+    },
+  }));
+  if (fieldFilters.length === 1) query.where = fieldFilters[0];
+  if (fieldFilters.length > 1) {
+    query.where = { compositeFilter: { op: "AND", filters: fieldFilters } };
+  }
+
+  if (orderBy) {
+    const [column, ascending] = orderBy;
+    if (!isSimpleField(column)) return null;
+    query.orderBy = [
+      { field: { fieldPath: column }, direction: ascending ? "ASCENDING" : "DESCENDING" },
+      // Match the stable document-name order of the collection listing.
+      { field: { fieldPath: "__name__" }, direction: "ASCENDING" },
+    ];
+  }
+
+  if (projection !== "*") {
+    const columns = [...new Set(projection.split(",").map((column) => column.trim()).filter(Boolean))];
+    if (!columns.length || !columns.every(isSimpleField)) return null;
+    query.select = { fields: columns.map((fieldPath) => ({ fieldPath })) };
+  }
+
+  if (Number.isFinite(limitN)) {
+    if (!Number.isInteger(limitN) || limitN <= 0 || limitN > 2147483647) return null;
+    query.limit = limitN;
+  }
+  return query;
+}
+
+function entryFromDocument(collection, document) {
+  const rawId = String(document.name || "").split("/").pop() || "";
+  let id = rawId;
+  try { id = decodeURIComponent(rawId); } catch { id = rawId; }
+  const row = fromFields(document.fields || {});
+  if (row.id === undefined && ID_TABLES.has(collection)) row.id = id;
+  return { row, id, updateTime: document.updateTime };
+}
+
 function withoutUndefined(record) {
   const result = {};
   for (const [key, value] of Object.entries(record || {})) {
@@ -278,8 +354,9 @@ export function createFirestoreDb(options = {}) {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-    } catch {
-      throw new FirestoreError("firestore_unavailable", 503);
+    } catch (cause) {
+      const detail = cause?.name === "TimeoutError" ? "firestore_timeout" : "firestore_network_error";
+      throw new FirestoreError("firestore_unavailable", 503, detail);
     }
     const text = await response.text().catch(() => "");
     let payload = null;
@@ -297,7 +374,7 @@ export function createFirestoreDb(options = {}) {
       if (response.status === 404 && /NOT_FOUND/i.test(status)) {
         throw new FirestoreError("firestore_not_ready", 503);
       }
-      throw new FirestoreError("firestore_unavailable", 503, status);
+      throw new FirestoreError("firestore_unavailable", 503, status || `firestore_http_${response.status}`);
     }
     return payload;
   }
@@ -313,15 +390,24 @@ export function createFirestoreDb(options = {}) {
     let pageToken = "";
     do {
       const payload = await listPage(collection, pageToken);
-      for (const document of payload?.documents || []) {
-        const rawId = String(document.name || "").split("/").pop() || "";
-        let id = rawId;
-        try { id = decodeURIComponent(rawId); } catch { id = rawId; }
-        const row = fromFields(document.fields || {});
-        if (row.id === undefined && ID_TABLES.has(collection)) row.id = id;
-        entries.push({ row, id, updateTime: document.updateTime });
-      }
+      for (const document of payload?.documents || []) entries.push(entryFromDocument(collection, document));
       pageToken = payload?.nextPageToken || "";
+    } while (pageToken);
+    return entries;
+  }
+
+  async function structuredEntries(collection, structuredQuery) {
+    const entries = [];
+    let pageToken = "";
+    do {
+      const payload = await request(`/${encodeURIComponent(collection)}:runQuery`, {
+        method: "POST",
+        body: { structuredQuery, ...(pageToken ? { pageToken } : {}) },
+      });
+      for (const result of payload || []) {
+        if (result.document) entries.push(entryFromDocument(collection, result.document));
+      }
+      pageToken = payload?.at(-1)?.nextPageToken || "";
     } while (pageToken);
     return entries;
   }
@@ -452,6 +538,33 @@ export function createFirestoreDb(options = {}) {
       return this.filters.every(([column, value]) => row[column] === value);
     }
 
+    async selectLocal() {
+      let entries = (await listEntries(this.table)).filter((entry) => this.matches(entry.row));
+      if (this.orderBy) {
+        const [column, ascending] = this.orderBy;
+        entries = [...entries].sort((left, right) => compareValues(left.row[column], right.row[column]) * (ascending ? 1 : -1));
+      }
+      if (Number.isFinite(this.limitN)) entries = entries.slice(0, this.limitN);
+      return entries.map((entry) => project(entry.row, this.projection));
+    }
+
+    async selectRows() {
+      const structuredQuery = structuredQueryFor(
+        this.table, this.filters, this.projection, this.limitN, this.orderBy,
+      );
+      if (!structuredQuery) return this.selectLocal();
+      try {
+        const entries = await structuredEntries(this.table, structuredQuery);
+        return entries.map((entry) => project(entry.row, this.projection));
+      } catch (error) {
+        // A new equality/order combination may not have a composite index yet.
+        if (error instanceof FirestoreError
+          && error.code === "firestore_precondition"
+          && /FAILED_PRECONDITION/i.test(error.detail)) return this.selectLocal();
+        throw error;
+      }
+    }
+
     async run() {
       try {
         if (this.mode === "insert" || this.mode === "insertIfAbsent") {
@@ -501,18 +614,12 @@ export function createFirestoreDb(options = {}) {
           };
         }
 
-        let entries = (await listEntries(this.table)).filter((entry) => this.matches(entry.row));
-        if (this.orderBy) {
-          const [column, ascending] = this.orderBy;
-          entries = [...entries].sort((left, right) => compareValues(left.row[column], right.row[column]) * (ascending ? 1 : -1));
-        }
-        if (Number.isFinite(this.limitN)) entries = entries.slice(0, this.limitN);
-        return { data: entries.map((entry) => project(entry.row, this.projection)), error: null };
+        return { data: await this.selectRows(), error: null };
       } catch (error) {
         if (error instanceof FirestoreError) {
-          return { data: null, error: { code: error.code, status: error.status } };
+          return { data: null, error: { code: error.code, status: error.status, detail: error.detail } };
         }
-        return { data: null, error: { code: "firestore_unavailable", status: 503 } };
+        return { data: null, error: { code: "firestore_unavailable", status: 503, detail: "firestore_client_error" } };
       }
     }
 

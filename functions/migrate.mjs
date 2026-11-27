@@ -44,6 +44,13 @@ async function readRows(source, table) {
   }
 }
 
+export function shouldUseLegacyFallback(state) {
+  return state?.status === "failed"
+    && state.code === "firestore_unavailable"
+    && state.detail === "RESOURCE_EXHAUSTED"
+    && state.stage === "migration_marker";
+}
+
 export async function ensureFirestoreMigrated({ source, target, now = () => new Date().toISOString(), maxTables = FIRESTORE_TABLES.length }) {
   if (!source || !target) return { status: "skipped" };
 
@@ -51,6 +58,8 @@ export async function ensureFirestoreMigrated({ source, target, now = () => new 
   if (existing.error) {
     const failure = new Error(existing.error.code || "firestore_unavailable");
     failure.code = existing.error.code || "firestore_unavailable";
+    failure.detail = existing.error.detail || "";
+    failure.stage = "migration_marker";
     throw failure;
   }
   const saved = existing.data?.[0];

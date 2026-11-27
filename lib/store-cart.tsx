@@ -28,19 +28,23 @@ export type StoreCartLine = {
   demo: boolean;
 };
 
-type StoreCartValue = {
-  lines: StoreCartLine[];
-  count: number;
-  subtotal: number;
+type StoreCartActions = {
   add: (product: StoreProduct, selections: StoreCartSelection, qty?: number) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
 };
 
+type StoreCartValue = StoreCartActions & {
+  lines: StoreCartLine[];
+  count: number;
+  subtotal: number;
+};
+
 const STORAGE_KEY = "james-safari-store-cart-v1";
 export const MAX_STORE_QTY = 10;
 const StoreCartContext = createContext<StoreCartValue | null>(null);
+const StoreCartActionsContext = createContext<StoreCartActions | null>(null);
 
 export function lineKey(slug: string, selections: StoreCartSelection) {
   const suffix = Object.keys(selections)
@@ -141,17 +145,31 @@ export function StoreCartProvider({ children }: { children: ReactNode }) {
     [lines],
   );
 
+  const actions = useMemo(
+    () => ({ add, setQty, remove, clear }),
+    [add, setQty, remove, clear],
+  );
   const value = useMemo(
-    () => ({ lines, count, subtotal, add, setQty, remove, clear }),
-    [lines, count, subtotal, add, setQty, remove, clear],
+    () => ({ lines, count, subtotal, ...actions }),
+    [lines, count, subtotal, actions],
   );
 
-  return <StoreCartContext.Provider value={value}>{children}</StoreCartContext.Provider>;
+  return (
+    <StoreCartActionsContext.Provider value={actions}>
+      <StoreCartContext.Provider value={value}>{children}</StoreCartContext.Provider>
+    </StoreCartActionsContext.Provider>
+  );
 }
 
 export function useStoreCart() {
   const context = useContext(StoreCartContext);
   if (!context) throw new Error("useStoreCart must be used within StoreCartProvider");
+  return context;
+}
+
+export function useStoreCartActions() {
+  const context = useContext(StoreCartActionsContext);
+  if (!context) throw new Error("useStoreCartActions must be used within StoreCartProvider");
   return context;
 }
 

@@ -94,8 +94,53 @@ expect("delete by equality", removed.length === 1 && harness.rows("studio_sessio
 for (let index = 0; index < 340; index += 1) {
   harness.seed("posts", `post-${String(index).padStart(3, "0")}`, { id: `post-${index}`, title: `Post ${index}` });
 }
+const postsQueryStart = harness.queries.length;
 const allPosts = rows(await db.from("posts").select("id").limit(1000));
 expect("lists more than one page", allPosts.length === 340);
+const postsQueries = harness.queries.slice(postsQueryStart);
+expect("structured query pagination follows page tokens", postsQueries.length === 2
+  && postsQueries[0].body.pageToken === undefined && postsQueries[1].body.pageToken === "300");
+
+harness.resetQueries();
+const limitedPosts = rows(await db.from("posts").select("id").limit(5));
+const limitQuery = harness.queries[0];
+const limitStats = harness.queryStats.get("posts");
+expect("limit is pushed into the structured query", limitedPosts.length === 5
+  && limitQuery?.body.structuredQuery.limit === 5);
+expect("limited reads stop before scanning the fixture", limitStats?.requests === 1
+  && limitStats.documentsScanned === 5 && limitStats.documentsScanned < harness.rows("posts").length);
+
+const queryFixtures = [
+  { id: "alpha", title: "Alpha", category: "prints", available: true, rank: 2, secret: "a" },
+  { id: "beta", title: "Beta", category: "prints", available: true, rank: 3, secret: "b" },
+  { id: "gamma", title: "Gamma", category: "prints", available: false, rank: 4, secret: "c" },
+  { id: "delta", title: "Delta", category: "prints", available: true, rank: 1, secret: "d" },
+  { id: "epsilon", title: "Epsilon", category: "safari", available: true, rank: 5, secret: "e" },
+  { id: "zeta", title: "Zeta", category: "prints", available: true, rank: 3, secret: "f" },
+];
+for (const fixture of queryFixtures) harness.seed("query_items", fixture.id, fixture);
+harness.resetQueries();
+const filtered = rows(await db.from("query_items")
+  .select("id,title")
+  .eq("category", "prints")
+  .eq("available", true)
+  .order("rank", { ascending: false })
+  .limit(2));
+expect("structured filtering, ordering and projection preserve results", filtered.length === 2
+  && filtered[0].title === "Beta" && filtered[1].title === "Zeta"
+  && filtered.every((row) => Object.keys(row).join(",") === "id,title"));
+const filterQuery = harness.queries[0];
+const structured = filterQuery?.body.structuredQuery;
+expect("structured query carries filters, order, projection and limit", structured?.where?.compositeFilter?.op === "AND"
+  && structured.where.compositeFilter.filters.length === 2
+  && structured.orderBy[0].field.fieldPath === "rank"
+  && structured.orderBy[0].direction === "DESCENDING"
+  && structured.orderBy[1].field.fieldPath === "__name__"
+  && structured.select.fields.map((entry) => entry.fieldPath).join(",") === "id,title"
+  && structured.limit === 2);
+expect("Firestore projection omits unselected fields", filterQuery?.response.every((result) => (
+  Object.keys(result.document.fields).join(",") === "id,title"
+)));
 
 const bulkRecords = [{ id: "bulk-a", title: "A" }, { id: "bulk-b", title: "B" }];
 const bulkFirst = await db.createRows("bulk_items", bulkRecords);
@@ -105,6 +150,24 @@ expect("bulk create skips existing documents", bulkSecond.copied === 0 && bulkSe
 
 const health = await db.health();
 expect("health probes the database", health === true);
+
+const networkDb = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: "https://firestore.invalid",
+  fetchImpl: async () => { throw new TypeError("network unavailable"); },
+});
+const networkFailure = await networkDb.from("posts").select("id");
+expect("network failures carry a safe diagnostic", networkFailure.error?.code === "firestore_unavailable" && networkFailure.error?.detail === "firestore_network_error");
+
+const serverFailureDb = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: "https://firestore.invalid",
+  fetchImpl: async () => new Response(JSON.stringify({ error: { status: "INTERNAL" } }), { status: 500 }),
+});
+const serverFailure = await serverFailureDb.from("posts").select("id");
+expect("provider failures retain their safe status", serverFailure.error?.code === "firestore_unavailable" && serverFailure.error?.detail === "INTERNAL");
 
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} adapter checks passed`);

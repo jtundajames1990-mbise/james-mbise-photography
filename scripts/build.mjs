@@ -1,6 +1,7 @@
 import './check-node.mjs';
-import { writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { works } from '../data/works.ts';
 import { DEMO_PRODUCTS, STORE_CATEGORIES } from '../functions/store-catalog.mjs';
@@ -45,3 +46,17 @@ await writeFile(path.join(root, 'public/sitemap.xml'), sitemap);
 process.env.NODE_ENV = 'production';
 const { build } = await import('vite');
 await build({ mode: 'production' });
+
+// Product pages use responsive WebP; keep smaller JPEGs for social cards and legacy clients.
+const storePhotos = path.join(root, 'dist/photos/store');
+for (const file of await readdir(storePhotos)) {
+  if (!file.endsWith('.jpg') || file.startsWith('hero-') || file.startsWith('category-') || file === 'store-hero.jpg') continue;
+  const imagePath = path.join(storePhotos, file);
+  const optimized = await sharp(imagePath)
+    .rotate()
+    .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
+    .withMetadata()
+    .jpeg({ quality: 50, mozjpeg: true, chromaSubsampling: '4:2:0' })
+    .toBuffer();
+  await writeFile(imagePath, optimized);
+}

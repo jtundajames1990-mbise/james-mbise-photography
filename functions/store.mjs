@@ -35,6 +35,24 @@ export function storeApplication(deps) {
     integerOf, imageOf, uniqueSlug, addNotification, upsertContact, input,
   } = deps;
 
+  const publicCache = new Map();
+  async function cachedPublic(key, ttlMs, loader) {
+    const cached = publicCache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.promise || cached.value;
+    const promise = loader();
+    publicCache.set(key, { promise, expires: Date.now() + ttlMs });
+    try {
+      const value = await promise;
+      if (publicCache.get(key)?.promise === promise) {
+        publicCache.set(key, { value, expires: Date.now() + ttlMs });
+      }
+      return value;
+    } catch (error) {
+      if (publicCache.get(key)?.promise === promise) publicCache.delete(key);
+      throw error;
+    }
+  }
+
   const today = () => new Date().toISOString().slice(0, 10);
   const randomCode = (length) => {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -58,30 +76,36 @@ export function storeApplication(deps) {
     return rows(await db.from('store_products').select(PRODUCT_COLS).limit(1000)) || [];
   }
 
-  async function reservationMap() {
-    const orders = rows(await db.from('store_orders').select('status,stock_committed,items').limit(500)) || [];
-    const reserved = new Map();
-    for (const order of orders) {
-      if (order.stock_committed || !OPEN_STATUSES.includes(order.status)) continue;
-      for (const item of Array.isArray(order.items) ? order.items : []) {
-        if (!item || typeof item.slug !== 'string') continue;
-        const qty = Number(item.qty) || 0;
-        reserved.set(item.slug, (reserved.get(item.slug) || 0) + qty);
-        for (const [groupId, optionId] of selectionEntries(item.selections)) {
-          const key = variantReservationKey(item.slug, groupId, optionId);
-          reserved.set(key, (reserved.get(key) || 0) + qty);
+  async function reservationMap(useCache = true) {
+    const load = async () => {
+      const orders = rows(await db.from('store_orders').select('status,stock_committed,items').limit(500)) || [];
+      const reserved = new Map();
+      for (const order of orders) {
+        if (order.stock_committed || !OPEN_STATUSES.includes(order.status)) continue;
+        for (const item of Array.isArray(order.items) ? order.items : []) {
+          if (!item || typeof item.slug !== 'string') continue;
+          const qty = Number(item.qty) || 0;
+          reserved.set(item.slug, (reserved.get(item.slug) || 0) + qty);
+          for (const [groupId, optionId] of selectionEntries(item.selections)) {
+            const key = variantReservationKey(item.slug, groupId, optionId);
+            reserved.set(key, (reserved.get(key) || 0) + qty);
+          }
         }
       }
-    }
-    return reserved;
+      return reserved;
+    };
+    return useCache ? cachedPublic('reservations', 5000, load) : load();
   }
 
-  async function catalog() {
-    const live = await liveProducts();
-    const source = live.length
-      ? live
-      : DEMO_PRODUCTS.map((product) => ({ id: `demo:${product.slug}`, ...product }));
-    return { products: source, live: live.length > 0 };
+  async function catalog(useCache = true) {
+    const load = async () => {
+      const live = await liveProducts();
+      const source = live.length
+        ? live
+        : DEMO_PRODUCTS.map((product) => ({ id: `demo:${product.slug}`, ...product }));
+      return { products: source, live: live.length > 0 };
+    };
+    return useCache ? cachedPublic('catalogue', 15000, load) : load();
   }
 
   function minimumStock(product) {
@@ -165,34 +189,37 @@ export function storeApplication(deps) {
     return product.price_tzs + match.priceDelta;
   }
 
-  async function shippingZones(includeInactive = false) {
-    const stored = rows(await db.from('store_shipping_zones').select(ZONE_COLS).order('sort_order', { ascending: true }).limit(100)) || [];
-    if (stored.length) {
-      return stored
+  async function shippingZones(includeInactive = false, useCache = true) {
+    const load = async () => {
+      const stored = rows(await db.from('store_shipping_zones').select(ZONE_COLS).order('sort_order', { ascending: true }).limit(100)) || [];
+      if (stored.length) {
+        return stored
+          .filter((zone) => includeInactive || zone.active)
+          .map((zone) => ({
+            id: zone.id,
+            name: zone.name,
+            countries: Array.isArray(zone.countries) ? zone.countries : [],
+            fee: zone.fee,
+            freeOver: zone.free_over,
+            estimate: zone.estimate,
+            active: zone.active,
+            sortOrder: zone.sort_order,
+          }));
+      }
+      return DEFAULT_SHIPPING_ZONES
         .filter((zone) => includeInactive || zone.active)
-        .map((zone) => ({
-          id: zone.id,
+        .map((zone, index) => ({
+          id: `default:${index + 1}`,
           name: zone.name,
-          countries: Array.isArray(zone.countries) ? zone.countries : [],
+          countries: zone.countries,
           fee: zone.fee,
           freeOver: zone.free_over,
           estimate: zone.estimate,
           active: zone.active,
           sortOrder: zone.sort_order,
         }));
-    }
-    return DEFAULT_SHIPPING_ZONES
-      .filter((zone) => includeInactive || zone.active)
-      .map((zone, index) => ({
-        id: `default:${index + 1}`,
-        name: zone.name,
-        countries: zone.countries,
-        fee: zone.fee,
-        freeOver: zone.free_over,
-        estimate: zone.estimate,
-        active: zone.active,
-        sortOrder: zone.sort_order,
-      }));
+    };
+    return useCache ? cachedPublic(includeInactive ? 'shipping:admin' : 'shipping', 30000, load) : load();
   }
 
   function countryOptions(zones) {
@@ -414,59 +441,67 @@ export function storeApplication(deps) {
 
   async function allocateStock(order) {
     const items = Array.isArray(order.items) ? order.items : [];
-    for (const item of items) {
-      const found = rows(await db.from('store_products')
-        .select(PRODUCT_COLS).eq('slug', item.slug).limit(1)) || [];
-      const product = found[0];
-      if (!product) continue; // demo fallback rows have no live stock record
-      const qty = Number(item.qty) || 0;
-      const selections = item.selections || {};
-      if (!Array.isArray(product.variants) || product.variants.length === 0) {
-        if (product.stock < qty) fail('stock_unavailable', 409);
+    try {
+      for (const item of items) {
+        const found = rows(await db.from('store_products')
+          .select(PRODUCT_COLS).eq('slug', item.slug).limit(1)) || [];
+        const product = found[0];
+        if (!product) continue; // demo fallback rows have no live stock record
+        const qty = Number(item.qty) || 0;
+        const selections = item.selections || {};
+        if (!Array.isArray(product.variants) || product.variants.length === 0) {
+          if (product.stock < qty) fail('stock_unavailable', 409);
+          rows(await db.from('store_products')
+            .update({ stock: product.stock - qty, updated_at: now() })
+            .eq('id', product.id).select('id'));
+          continue;
+        }
+        const variants = product.variants.map((group) => ({
+          ...group,
+          options: (group.options || []).map((option) => {
+            if (option.id !== selections[group.id]) return option;
+            if (option.stock < qty) fail('stock_unavailable', 409);
+            return { ...option, stock: option.stock - qty };
+          }),
+        }));
+        const selected = variants.map((group) => (group.options || []).find((option) => option.id === selections[group.id]));
+        if (selected.some((option) => !option)) fail('invalid_input', 400);
         rows(await db.from('store_products')
-          .update({ stock: product.stock - qty, updated_at: now() })
+          .update({ variants, updated_at: now() })
           .eq('id', product.id).select('id'));
-        continue;
       }
-      const variants = product.variants.map((group) => ({
-        ...group,
-        options: (group.options || []).map((option) => {
-          if (option.id !== selections[group.id]) return option;
-          if (option.stock < qty) fail('stock_unavailable', 409);
-          return { ...option, stock: option.stock - qty };
-        }),
-      }));
-      const selected = variants.map((group) => (group.options || []).find((option) => option.id === selections[group.id]));
-      if (selected.some((option) => !option)) fail('invalid_input', 400);
-      rows(await db.from('store_products')
-        .update({ variants, updated_at: now() })
-        .eq('id', product.id).select('id'));
+    } finally {
+      publicCache.clear();
     }
   }
 
   async function releaseStock(order) {
     const items = Array.isArray(order.items) ? order.items : [];
-    for (const item of items) {
-      const found = rows(await db.from('store_products')
-        .select(PRODUCT_COLS).eq('slug', item.slug).limit(1)) || [];
-      const product = found[0];
-      if (!product) continue;
-      const qty = Number(item.qty) || 0;
-      const selections = item.selections || {};
-      if (!Array.isArray(product.variants) || product.variants.length === 0) {
+    try {
+      for (const item of items) {
+        const found = rows(await db.from('store_products')
+          .select(PRODUCT_COLS).eq('slug', item.slug).limit(1)) || [];
+        const product = found[0];
+        if (!product) continue;
+        const qty = Number(item.qty) || 0;
+        const selections = item.selections || {};
+        if (!Array.isArray(product.variants) || product.variants.length === 0) {
+          rows(await db.from('store_products')
+            .update({ stock: product.stock + qty, updated_at: now() })
+            .eq('id', product.id).select('id'));
+          continue;
+        }
+        const variants = product.variants.map((group) => ({
+          ...group,
+          options: (group.options || []).map((option) =>
+            option.id === selections[group.id] ? { ...option, stock: option.stock + qty } : option),
+        }));
         rows(await db.from('store_products')
-          .update({ stock: product.stock + qty, updated_at: now() })
+          .update({ variants, updated_at: now() })
           .eq('id', product.id).select('id'));
-        continue;
       }
-      const variants = product.variants.map((group) => ({
-        ...group,
-        options: (group.options || []).map((option) =>
-          option.id === selections[group.id] ? { ...option, stock: option.stock + qty } : option),
-      }));
-      rows(await db.from('store_products')
-        .update({ variants, updated_at: now() })
-        .eq('id', product.id).select('id'));
+    } finally {
+      publicCache.clear();
     }
   }
 
@@ -518,8 +553,17 @@ export function storeApplication(deps) {
       for (const key of CATEGORY_KEYS) {
         counts[key] = products.filter((product) => product.status === 'active' && product.category === key).length;
       }
+      const includeNewest = params.get('includeNewest') === 'true' || params.get('includeNewest') === '1';
+      const newest = includeNewest
+        ? products
+          .filter((product) => product.status === 'active')
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+          .slice(0, 4)
+          .map((product) => publicProduct(product, reserved))
+        : undefined;
       return Response.json({
         products: slice.map((product) => publicProduct(product, reserved)),
+        ...(includeNewest ? { newest } : {}),
         total,
         page: safePage,
         pages,
@@ -583,8 +627,8 @@ export function storeApplication(deps) {
       if (!name || !email || !phone || !country || !city || !address || !paymentMethod) fail('invalid_input', 400);
       if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 20) fail('invalid_input', 400);
 
-      const { products } = await catalog();
-      const reserved = await reservationMap();
+      const { products } = await catalog(false);
+      const reserved = await reservationMap(false);
       const items = [];
       const demand = new Map();
       for (const raw of body.items) {
@@ -613,7 +657,7 @@ export function storeApplication(deps) {
       }
 
       const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const zones = await shippingZones();
+      const zones = await shippingZones(false, false);
       const zone = zones.find((entry) => entry.id === body.shippingZoneId);
       if (!zone) fail('shipping_unavailable', 400);
       if (!zone.countries.some((entry) => entry.toLowerCase() === country.toLowerCase())) fail('shipping_unavailable', 400);
@@ -667,6 +711,7 @@ export function storeApplication(deps) {
         if (!existing.length) fail('store_unavailable', 503);
         stored = existing[0];
       } else {
+        publicCache.clear();
         await upsertContact({ email, name, phone, source: 'store', optIn: body?.newsletter === true });
         await addNotification({
           kind: 'store_order',
@@ -805,6 +850,7 @@ export function storeApplication(deps) {
         updated_at: now(),
       };
       const inserted = rows(await db.from('store_products').insert(record).select(PRODUCT_COLS));
+      publicCache.clear();
       return Response.json({ product: outAdminProduct(inserted[0]) }, { status: 201 });
     }
 
@@ -824,6 +870,7 @@ export function storeApplication(deps) {
       }
       const updated = rows(await db.from('store_products')
         .update(patch).eq('id', adminProduct[1]).select(PRODUCT_COLS));
+      publicCache.clear();
       return Response.json({ product: outAdminProduct(updated[0]) });
     }
     if (adminProduct && method === 'DELETE') {
@@ -831,6 +878,7 @@ export function storeApplication(deps) {
       const deleted = rows(await db.from('store_products')
         .delete().eq('id', adminProduct[1]).select('id'));
       if (!deleted?.length) fail('not_found', 404);
+      publicCache.clear();
       return Response.json({ ok: true });
     }
 
@@ -849,6 +897,7 @@ export function storeApplication(deps) {
         }).select('id'));
         created += 1;
       }
+      publicCache.clear();
       return Response.json({ created }, { status: created ? 201 : 200 });
     }
 
@@ -967,6 +1016,7 @@ export function storeApplication(deps) {
 
       const updated = rows(await db.from('store_orders')
         .update(patch).eq('id', adminOrder[1]).select(ORDER_COLS));
+      publicCache.clear();
       return Response.json({ order: outOrder(updated[0]) });
     }
 
@@ -999,6 +1049,7 @@ export function storeApplication(deps) {
         updated_at: now(),
       };
       rows(await db.from('store_shipping_zones').insert(record).select('id'));
+      publicCache.clear();
       return Response.json({ zone: { ...record, freeOver: record.free_over } }, { status: 201 });
     }
     if (path === '/api/admin/store/shipping-zones/import-defaults' && method === 'POST') {
@@ -1013,6 +1064,7 @@ export function storeApplication(deps) {
           updated_at: now(),
         }).select('id'));
       }
+      publicCache.clear();
       return Response.json({ created: DEFAULT_SHIPPING_ZONES.length }, { status: 201 });
     }
     const adminZone = path.match(/^\/api\/admin\/store\/shipping-zones\/([0-9a-f-]{36})$/);
@@ -1049,12 +1101,14 @@ export function storeApplication(deps) {
         patch.sort_order = sortOrder;
       }
       rows(await db.from('store_shipping_zones').update(patch).eq('id', adminZone[1]).select('id'));
+      publicCache.clear();
       return Response.json({ ok: true });
     }
     if (adminZone && method === 'DELETE') {
       await requireAdmin(ctx);
       const deleted = rows(await db.from('store_shipping_zones').delete().eq('id', adminZone[1]).select('id'));
       if (!deleted?.length) fail('not_found', 404);
+      publicCache.clear();
       return Response.json({ ok: true });
     }
 

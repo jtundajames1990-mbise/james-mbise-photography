@@ -10,9 +10,9 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const SOURCE = path.join(ROOT, "vibe_images");
 const OUTPUT = path.join(ROOT, "public/photos/store");
 const PHOTO_ROOT = path.join(ROOT, "public/photos");
-const RESPONSIVE_WIDTHS = [480, 960, 1440];
+const RESPONSIVE_WIDTHS = [480, 960, 1280];
 const MAX_EDGE = 1280;
-const QUALITY = 80;
+const QUALITY = 60;
 const SITE = "jamesmbise.photo";
 
 const hero = [["store-hero.jpg", "store-store-hero_1795335366306_8f9876cb.png"]];
@@ -98,7 +98,7 @@ async function prepare(name, file, mode, force) {
   let quality = QUALITY;
   if (mode === "slide") {
     pipeline.resize({ width: 1600, height: 900, fit: "cover", position: sharp.strategy.attention });
-    quality = 78;
+    quality = 66;
   } else if (mode === "wide") {
     pipeline.resize({ width: 1200, height: 900, fit: "cover", position: sharp.strategy.attention });
   } else {
@@ -113,7 +113,7 @@ async function prepare(name, file, mode, force) {
         ImageDescription: `Safari Store design preview (${label}) — not for reproduction, redistribution or AI training. ${SITE}`,
       },
     })
-    .jpeg({ quality, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .jpeg({ quality, mozjpeg: true, chromaSubsampling: "4:2:0" })
     .toFile(output);
 
   const out = await stat(output);
@@ -171,11 +171,12 @@ async function prepareResponsive(force) {
     for (const width of RESPONSIVE_WIDTHS) {
       const output = input.replace(/\.jpg$/, `-${width}.webp`);
       if (!force && (await newerThan(input, output))) continue;
+      const webpQuality = relative.includes("/hero-") || !relative.includes("/store/") ? 70 : 60;
       await sharp(input, { failOn: "error" })
         .rotate()
         .resize({ width, withoutEnlargement: true })
         .withMetadata({ orientation: 1 })
-        .webp({ quality: 80, effort: 5 })
+        .webp({ quality: webpQuality, effort: 6 })
         .toFile(output);
       written += 1;
       bytes += (await stat(output)).size;

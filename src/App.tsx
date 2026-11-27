@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { RouterProvider, useRouter, Link } from "@/lib/router";
 import { CartProvider } from "@/lib/cart";
 import { StoreCartProvider } from "@/lib/store-cart";
@@ -7,31 +7,32 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { CartSheet } from "@/components/site/CartSheet";
 import { Toaster } from "@/components/ui/sonner";
 import { Home } from "@/pages/Home";
-import { Work } from "@/pages/Work";
-import { Shop } from "@/pages/Shop";
-import { Rentals } from "@/pages/Rentals";
-import { Product } from "@/pages/Product";
-import { About } from "@/pages/About";
-import { Contact } from "@/pages/Contact";
-import { Checkout } from "@/pages/Checkout";
-import { OrderConfirmed } from "@/pages/OrderConfirmed";
-import { Account } from "@/pages/Account";
-import { Admin } from "@/pages/Admin";
-import { Journal } from "@/pages/Journal";
-import { JournalPostPage } from "@/pages/JournalPost";
-import { Safaris } from "@/pages/Safaris";
-import { SafariDetail } from "@/pages/SafariDetail";
-import { InvoicePage } from "@/pages/Invoice";
-import { StoreHome } from "@/pages/store/StoreHome";
-import { StoreCollections } from "@/pages/store/StoreCollections";
-import { StoreListing } from "@/pages/store/StoreListing";
-import { StoreProductPage } from "@/pages/store/StoreProduct";
-import { StoreCartPage } from "@/pages/store/StoreCart";
-import { StoreCheckoutPage } from "@/pages/store/StoreCheckout";
-import { StoreOrderConfirmationPage } from "@/pages/store/StoreOrderConfirmation";
-import { StoreShippingReturns } from "@/pages/store/StoreShippingReturns";
 import { ChatWidget } from "@/components/site/ChatWidget";
-import { Licensing } from "@/pages/Licensing";
+
+const Work = lazy(() => import("@/pages/Work").then((module) => ({ default: module.Work })));
+const Shop = lazy(() => import("@/pages/Shop").then((module) => ({ default: module.Shop })));
+const Rentals = lazy(() => import("@/pages/Rentals").then((module) => ({ default: module.Rentals })));
+const Product = lazy(() => import("@/pages/Product").then((module) => ({ default: module.Product })));
+const About = lazy(() => import("@/pages/About").then((module) => ({ default: module.About })));
+const Contact = lazy(() => import("@/pages/Contact").then((module) => ({ default: module.Contact })));
+const Checkout = lazy(() => import("@/pages/Checkout").then((module) => ({ default: module.Checkout })));
+const OrderConfirmed = lazy(() => import("@/pages/OrderConfirmed").then((module) => ({ default: module.OrderConfirmed })));
+const Account = lazy(() => import("@/pages/Account").then((module) => ({ default: module.Account })));
+const Admin = lazy(() => import("@/pages/Admin").then((module) => ({ default: module.Admin })));
+const Journal = lazy(() => import("@/pages/Journal").then((module) => ({ default: module.Journal })));
+const JournalPostPage = lazy(() => import("@/pages/JournalPost").then((module) => ({ default: module.JournalPostPage })));
+const Safaris = lazy(() => import("@/pages/Safaris").then((module) => ({ default: module.Safaris })));
+const SafariDetail = lazy(() => import("@/pages/SafariDetail").then((module) => ({ default: module.SafariDetail })));
+const InvoicePage = lazy(() => import("@/pages/Invoice").then((module) => ({ default: module.InvoicePage })));
+const Licensing = lazy(() => import("@/pages/Licensing").then((module) => ({ default: module.Licensing })));
+const StoreHome = lazy(() => import("@/pages/store/StoreHome").then((module) => ({ default: module.StoreHome })));
+const StoreCollections = lazy(() => import("@/pages/store/StoreCollections").then((module) => ({ default: module.StoreCollections })));
+const StoreListing = lazy(() => import("@/pages/store/StoreListing").then((module) => ({ default: module.StoreListing })));
+const StoreProductPage = lazy(() => import("@/pages/store/StoreProduct").then((module) => ({ default: module.StoreProductPage })));
+const StoreCartPage = lazy(() => import("@/pages/store/StoreCart").then((module) => ({ default: module.StoreCartPage })));
+const StoreCheckoutPage = lazy(() => import("@/pages/store/StoreCheckout").then((module) => ({ default: module.StoreCheckoutPage })));
+const StoreOrderConfirmationPage = lazy(() => import("@/pages/store/StoreOrderConfirmation").then((module) => ({ default: module.StoreOrderConfirmationPage })));
+const StoreShippingReturns = lazy(() => import("@/pages/store/StoreShippingReturns").then((module) => ({ default: module.StoreShippingReturns })));
 import { useImageGuard } from "@/lib/image-guard";
 import { trackPageView, initFirebase } from "@/lib/firebase";
 import { getWork } from "@/data/works";
@@ -49,6 +50,15 @@ function NotFound() {
       <Link to="/" className={`${btnPrimary} mt-8`}>
         Return home
       </Link>
+    </main>
+  );
+}
+
+function PageLoader() {
+  return (
+    <main className={`${shell} flex min-h-[45vh] flex-col items-start justify-center py-20`} aria-busy="true">
+      <p className="label-caps text-muted-foreground" role="status">Loading the field…</p>
+      <div className="mt-5 h-px w-40 animate-pulse bg-champagne/60" />
     </main>
   );
 }
@@ -209,7 +219,7 @@ function Routes() {
       : "noindex, nofollow, noarchive, noimageindex";
   }, [clean, indexable]);
 
-  return page;
+  return <Suspense fallback={<PageLoader />}>{page}</Suspense>;
 }
 
 export default function App() {

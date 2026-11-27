@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowRight, MapPin, Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, MapPin, Pause, Play } from "lucide-react";
 import { Link } from "@/lib/router";
 import { works, money } from "@/data/works";
 import { requestJson } from "@/lib/api";
@@ -10,7 +10,7 @@ import { imageSources } from "@/lib/images";
 
 const featured = works.filter((work) => work.featured);
 const prints = works.filter((work) => ["dunes", "chiaroscuro", "harvest"].includes(work.slug));
-const HERO_AUTOPLAY_MS = 4000;
+const HERO_AUTOPLAY_MS = 7000;
 const heroSlides = [
   {
     image: "/photos/james-still-water.jpg",
@@ -18,13 +18,43 @@ const heroSlides = [
     location: "Tarangire National Park",
     year: 2024,
     alt: "Elephants drinking at a waterhole in Tarangire at sunrise",
+    position: "50% 54%",
+    mobileCrop: "",
+    width: 1280,
+    height: 853,
   },
   {
-    image: "/photos/james-north-ridge.jpg",
-    title: "The Rift Wall",
-    location: "Lake Manyara",
-    year: 2025,
-    alt: "Elephants crossing the flats below the Rift Escarpment in evening light",
+    image: "/photos/james-silence.jpg",
+    title: "Silence",
+    location: "Ngorongoro Conservation Area",
+    year: 2023,
+    alt: "A lioness resting in golden grass in the Ngorongoro Conservation Area",
+    position: "50% 34%",
+    mobileCrop: "max-lg:-translate-y-[8%]",
+    width: 853,
+    height: 1280,
+  },
+  {
+    image: "/photos/james-chiaroscuro.jpg",
+    title: "Chiaroscuro",
+    location: "Serengeti National Park",
+    year: 2024,
+    alt: "A leopard resting in an acacia tree in the Serengeti at first light",
+    position: "50% 31%",
+    mobileCrop: "max-lg:-translate-y-[4%]",
+    width: 853,
+    height: 1280,
+  },
+  {
+    image: "/photos/james-atlas.jpg",
+    title: "Matriarch",
+    location: "Tarangire National Park",
+    year: 2024,
+    alt: "An elephant portrait in warm evening light in Tarangire",
+    position: "50% 35%",
+    mobileCrop: "max-lg:-translate-y-[8%]",
+    width: 853,
+    height: 1280,
   },
   {
     image: "/photos/james-the-crossing.jpg",
@@ -32,6 +62,10 @@ const heroSlides = [
     location: "Mara River, Serengeti",
     year: 2025,
     alt: "The wildebeest migration gathering at the Mara River in Serengeti",
+    position: "50% 52%",
+    mobileCrop: "",
+    width: 1280,
+    height: 853,
   },
   {
     image: "/photos/james-undertow.jpg",
@@ -39,19 +73,29 @@ const heroSlides = [
     location: "Lake Natron",
     year: 2023,
     alt: "Lesser flamingos feeding in the soda shallows at Lake Natron",
+    position: "50% 55%",
+    mobileCrop: "",
+    width: 1280,
+    height: 853,
   },
 ] as const;
 const heroPrimary =
-  "group inline-flex h-13 w-full items-center justify-between gap-6 border border-ivory bg-ivory px-6 label-caps text-charcoal transition-colors hover:border-champagne hover:bg-champagne sm:w-auto sm:min-w-52 sm:px-7 lg:w-full xl:w-auto";
+  "group inline-flex h-13 w-full items-center justify-between gap-6 border border-ivory bg-ivory px-6 label-caps text-charcoal transition-colors hover:border-champagne hover:bg-champagne sm:w-auto sm:min-w-52 sm:px-7";
 const heroSecondary =
-  "inline-flex h-13 w-full items-center justify-center border border-ivory/45 bg-transparent px-6 label-caps text-ivory transition-colors hover:border-ivory hover:bg-ivory/10 sm:w-auto sm:px-7 lg:w-full xl:w-auto";
+  "inline-flex h-13 w-full items-center justify-center border border-ivory/45 bg-transparent px-6 label-caps text-ivory transition-colors hover:border-ivory hover:bg-ivory/10 sm:w-auto sm:px-7";
+const heroControl =
+  "grid size-11 place-items-center border border-ivory/35 bg-charcoal/25 text-ivory backdrop-blur-sm transition-colors hover:border-ivory hover:bg-ivory hover:text-charcoal";
 
 export function Home() {
   const [groups, setGroups] = useState<SafariGroup[]>([]);
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
+  const [heroHovered, setHeroHovered] = useState(false);
+  const [heroFocused, setHeroFocused] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
+  const [mountedHeroSlides, setMountedHeroSlides] = useState<Set<number>>(() => new Set([0, 1]));
+  const heroTouchStart = useRef<{ x: number; y: number } | null>(null);
   const currentHero = heroSlides[heroIndex] ?? heroSlides[0];
 
   useEffect(() => {
@@ -70,17 +114,58 @@ export function Home() {
   }, []);
 
   useEffect(() => {
-    if (heroPaused || !heroVisible) return;
+    setMountedHeroSlides(new Set([
+      heroIndex,
+      (heroIndex + 1) % heroSlides.length,
+      (heroIndex - 1 + heroSlides.length) % heroSlides.length,
+    ]));
+  }, [heroIndex]);
+
+  useEffect(() => {
+    if (heroPaused || heroHovered || heroFocused || !heroVisible) return;
     const timer = window.setTimeout(
       () => setHeroIndex((value) => (value + 1) % heroSlides.length),
       HERO_AUTOPLAY_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [heroIndex, heroPaused, heroVisible]);
+  }, [heroIndex, heroPaused, heroHovered, heroFocused, heroVisible]);
 
   const goToHero = (next: number) => {
+    setMountedHeroSlides((previous) => new Set(previous).add(((next % heroSlides.length) + heroSlides.length) % heroSlides.length));
     setHeroIndex(((next % heroSlides.length) + heroSlides.length) % heroSlides.length);
     setHeroPaused(true);
+  };
+
+  const onHeroTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0];
+    heroTouchStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const onHeroTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = heroTouchStart.current;
+    const touch = event.changedTouches[0];
+    heroTouchStart.current = null;
+    if (!start || !touch) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+    goToHero(heroIndex + (deltaX < 0 ? 1 : -1));
+  };
+
+  const onHeroKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goToHero(heroIndex - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goToHero(heroIndex + 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      goToHero(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      goToHero(heroSlides.length - 1);
+    }
   };
 
   useEffect(() => {
@@ -101,95 +186,93 @@ export function Home() {
 
   return (
     <main>
-      <section className="relative isolate bg-forest">
-        <div className="grid lg:h-[calc(100svh-5.0625rem)] lg:min-h-[640px] lg:max-h-[960px] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-          <figure
-            className="relative order-1 h-[43svh] min-h-[300px] overflow-hidden bg-deep sm:h-[48svh] lg:order-2 lg:h-full lg:min-h-0"
-            aria-label="Featured wildlife photographs"
-            aria-roledescription="carousel"
-          >
-            <div className="absolute inset-0">
-              {heroSlides.map((slide, position) => (
-                <div
-                  key={slide.image}
-                  role="group"
-                  aria-roledescription="slide"
-                  aria-label={`${position + 1} of ${heroSlides.length}`}
-                  aria-hidden={position !== heroIndex}
-                  className="absolute inset-0"
-                >
+      <section
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured wildlife photographs"
+        tabIndex={0}
+        className="relative isolate touch-pan-y overflow-hidden bg-charcoal"
+        onKeyDown={onHeroKeyDown}
+        onMouseEnter={() => setHeroHovered(true)}
+        onMouseLeave={() => setHeroHovered(false)}
+        onFocusCapture={() => setHeroFocused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeroFocused(false);
+        }}
+        onTouchStart={onHeroTouchStart}
+        onTouchEnd={onHeroTouchEnd}
+        onTouchCancel={() => {
+          heroTouchStart.current = null;
+        }}
+      >
+        <div className="absolute inset-0">
+          {heroSlides.map((slide, position) => {
+            const active = position === heroIndex;
+            if (!mountedHeroSlides.has(position) && !active) return null;
+            return (
+              <div
+                key={slide.image}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${position + 1} of ${heroSlides.length}`}
+                aria-hidden={!active}
+                className="absolute inset-0 transition-opacity duration-[1500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{ opacity: active ? 1 : 0 }}
+              >
+                <div className={`absolute inset-0 ${slide.mobileCrop}`}>
                   <img
                     src={slide.image}
-                    {...imageSources(slide.image, "(max-width: 1023px) 100vw, 62vw")}
-                    alt={position === heroIndex ? slide.alt : ""}
-                    className="h-full w-full object-cover object-center transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                    {...imageSources(slide.image, "100vw")}
+                    alt={active ? slide.alt : ""}
+                    width={slide.width}
+                    height={slide.height}
+                    className={`h-full w-full object-cover motion-reduce:animate-none ${
+                      slide.width < slide.height ? "hero-photo-close max-lg:scale-[1.28]" : ""
+                    } ${active ? "ken-burns" : "scale-[1.035]"}`}
+                    style={{ objectPosition: slide.position }}
                     loading={position === 0 ? "eager" : "lazy"}
                     fetchPriority={position === 0 ? "high" : "auto"}
                     decoding="async"
-                    style={{
-                      opacity: position === heroIndex ? 1 : 0,
-                      transform: position === heroIndex ? "scale(1)" : "scale(1.025)",
-                    }}
                   />
                 </div>
-              ))}
-            </div>
-            <div aria-hidden className="pointer-events-none absolute inset-4 border border-ivory/20 sm:inset-6" />
-            <figcaption className="absolute right-6 top-6 max-w-[calc(100%_-_3rem)] border border-ivory/30 bg-charcoal/35 px-3 py-2 text-right label-caps text-ivory/85 backdrop-blur-sm sm:right-8 sm:top-8">
-              {currentHero.location} · {currentHero.year}
-            </figcaption>
-            <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 sm:inset-x-6 sm:bottom-6">
-              <p className="label-caps hidden text-ivory/75 sm:block">
-                {String(heroIndex + 1).padStart(2, "0")} / {String(heroSlides.length).padStart(2, "0")}
-              </p>
-              <div className="ml-auto flex items-center gap-1">
-                {heroSlides.map((slide, position) => (
-                  <button
-                    key={slide.image}
-                    type="button"
-                    onClick={() => goToHero(position)}
-                    className="grid size-11 place-items-center"
-                    aria-label={`Show ${slide.title}`}
-                    aria-current={position === heroIndex ? "true" : undefined}
-                  >
-                    <span
-                      aria-hidden
-                      className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
-                        position === heroIndex ? "w-6 bg-champagne" : "w-2 bg-ivory/65"
-                      }`}
-                    />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setHeroPaused((value) => !value)}
-                  className="ml-1 grid size-11 place-items-center border border-ivory/35 bg-forest/55 text-ivory backdrop-blur-sm transition-colors hover:border-ivory hover:bg-ivory hover:text-forest"
-                  aria-label={heroPaused ? "Play homepage photographs" : "Pause homepage photographs"}
-                >
-                  {heroPaused ? <Play className="size-4" /> : <Pause className="size-4" />}
-                </button>
               </div>
-            </div>
-          </figure>
+            );
+          })}
+        </div>
 
-          <div className="order-2 flex flex-col justify-between px-5 py-10 sm:px-8 lg:order-1 lg:px-10 lg:py-14 xl:px-14">
-            <div className="max-w-[34rem]">
-              <p className="label-caps flex items-center gap-3 text-ivory/75">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/45 to-transparent lg:hidden" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-charcoal/85 via-charcoal/45 to-charcoal/5 lg:block" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal/35 via-transparent to-charcoal/10" />
+
+        <div className={`${shell} relative z-10 flex min-h-[calc(100svh-4rem)] flex-col lg:h-[88svh] lg:min-h-[680px] lg:max-h-[960px]`}>
+          <div className="flex justify-end pt-5 sm:pt-7">
+            <p
+              key={currentHero.image}
+              className="fade-up max-w-[75%] text-right label-caps leading-relaxed text-ivory/85 [text-shadow:0_1px_12px_rgba(16,23,19,0.9)]"
+              aria-live={heroPaused || heroHovered || heroFocused ? "polite" : "off"}
+            >
+              {currentHero.location} · Tanzania
+            </p>
+          </div>
+
+          <div className="flex flex-1 items-end pb-8 pt-12 sm:pb-10 lg:items-center lg:pb-12 lg:pt-8">
+            <div className="max-w-[46rem]">
+              <p className="label-caps flex items-center gap-3 text-ivory/80">
                 <span aria-hidden className="h-px w-8 bg-champagne sm:w-12" />
                 Wildlife photography · Tanzania
               </p>
-              <h1 className="font-display mt-6 text-[clamp(2.75rem,4.8vw,5.25rem)] leading-[0.94] text-ivory">
+              <h1 className="font-display mt-5 text-[clamp(2.5rem,10.5vw,6.5rem)] leading-[0.92] tracking-[-0.025em] text-ivory [text-shadow:0_2px_24px_rgba(16,23,19,0.4)]">
                 <span className="block">Wild Africa.</span>{" "}
                 <span className="block italic">
                   Through My <span className="text-champagne">Lens.</span>
                 </span>
               </h1>
-              <p className="mt-7 max-w-[34rem] text-[0.98rem] leading-[1.75] text-ivory/80 sm:text-base">
+              <p className="mt-6 max-w-[36rem] text-[0.95rem] leading-[1.7] text-ivory/85 sm:text-base">
                 Original wildlife photography from Tanzania, fine art prints made to order in
                 Arusha, and photography experiences for those who want to explore Africa through
                 the lens.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link to="/work" className={heroPrimary}>
                   Explore My Work
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -199,21 +282,64 @@ export function Home() {
                 </Link>
               </div>
             </div>
+          </div>
 
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ivory/25 pt-5">
-              <p className="label-caps inline-flex items-center gap-2 text-ivory/70">
-                <MapPin className="size-3.5 text-champagne" />
-                Arusha, Tanzania
-              </p>
-              <p className="label-caps hidden text-ivory/55 xl:block">
-                Photography · Fine-art prints · Safari groups
-              </p>
-              <a
-                href="#selected-work"
-                className="label-caps inline-flex min-h-11 items-center gap-2 text-ivory/80 transition-colors hover:text-champagne"
-              >
-                Scroll to discover <ArrowDown className="size-3.5" />
-              </a>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ivory/25 py-4">
+            <a
+              href="#selected-work"
+              className="label-caps hidden min-h-11 items-center gap-2 text-ivory/80 transition-colors hover:text-champagne sm:inline-flex"
+            >
+              Scroll to discover <ArrowDown className="size-3.5" />
+            </a>
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 pr-16 sm:ml-auto sm:w-auto sm:pr-0 lg:mr-20">
+              <div className="flex items-center" aria-label="Choose a wildlife photograph">
+                {heroSlides.map((slide, position) => (
+                  <button
+                    key={slide.image}
+                    type="button"
+                    onClick={() => goToHero(position)}
+                    className="grid h-11 min-w-7 place-items-center px-1"
+                    aria-label={`Show ${slide.title}`}
+                    aria-current={position === heroIndex ? "true" : undefined}
+                  >
+                    <span
+                      aria-hidden
+                      className={`h-1 rounded-full transition-all motion-reduce:transition-none ${
+                        position === heroIndex ? "w-5 bg-champagne" : "w-1.5 bg-ivory/60"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <p className="label-caps mr-2 hidden tabular-nums text-ivory/70 lg:block">
+                  {String(heroIndex + 1).padStart(2, "0")} / {String(heroSlides.length).padStart(2, "0")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => goToHero(heroIndex - 1)}
+                  className={heroControl}
+                  aria-label="Previous wildlife photograph"
+                >
+                  <ArrowLeft className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroPaused((value) => !value)}
+                  className={heroControl}
+                  aria-label={heroPaused ? "Play homepage photographs" : "Pause homepage photographs"}
+                >
+                  {heroPaused ? <Play className="size-4" /> : <Pause className="size-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToHero(heroIndex + 1)}
+                  className={heroControl}
+                  aria-label="Next wildlife photograph"
+                >
+                  <ArrowRight className="size-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

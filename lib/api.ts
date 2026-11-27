@@ -11,10 +11,14 @@ export class ApiError extends Error {
   }
 }
 
+const STORE_UNAVAILABLE_MESSAGE = "The store is temporarily unavailable. Please try again in a moment.";
+
 const MESSAGES: Record<string, string> = {
   invalid_input: "Please check the details and try again.",
   payload_too_large: "That message is too long.",
   network_error: "We could not reach the studio service. Check your connection.",
+  request_timeout: "The request took too long. Please try again.",
+  firestore_unavailable: STORE_UNAVAILABLE_MESSAGE,
   invalid_response: "The studio service returned an unexpected response.",
   access_denied: "Sign in with a studio account to continue.",
   forbidden: "This account does not have studio access.",
@@ -61,15 +65,31 @@ export async function requestJson(
 ): Promise<Record<string, unknown>> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  let timedOut = false;
+  const onAbort = () => controller.abort();
+  if (externalSignal?.aborted) controller.abort();
+  else externalSignal?.addEventListener("abort", onAbort, { once: true });
+  const timeout = globalThis.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 18000);
   let response: Response;
   try {
     response = await fetch(`/functions/v1/app${path}`, {
       ...init,
+      signal: controller.signal,
       headers,
       credentials: "same-origin",
     });
-  } catch {
+  } catch (cause) {
+    if (externalSignal?.aborted) throw cause;
+    if (timedOut) throw new ApiError(MESSAGES.request_timeout, "request_timeout");
     throw new ApiError(MESSAGES.network_error, "network_error");
+  } finally {
+    globalThis.clearTimeout(timeout);
+    externalSignal?.removeEventListener("abort", onAbort);
   }
   if (response.status === 401 || response.status === 403) {
     let code = response.status === 401 ? "access_denied" : "forbidden";

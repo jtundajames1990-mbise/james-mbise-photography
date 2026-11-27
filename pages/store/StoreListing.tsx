@@ -36,6 +36,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
   const [result, setResult] = useState<ProductList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [searchDraft, setSearchDraft] = useState(q);
   const [minDraft, setMinDraft] = useState(min);
   const [maxDraft, setMaxDraft] = useState(max);
@@ -69,24 +70,25 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
   }, [q, min, max]);
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    listProducts({ q, category, sort, min, max, page, limit: PAGE_SIZE })
+    setResult(null);
+    listProducts({ q, category, sort, min, max, page, limit: PAGE_SIZE }, controller.signal)
       .then((data) => {
-        if (!alive) return;
-        setResult(data);
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setResult(data);
+          setLoading(false);
+        }
       })
       .catch((cause: Error) => {
-        if (!alive) return;
-        setError(cause.message);
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setError(cause.message);
+          setLoading(false);
+        }
       });
-    return () => {
-      alive = false;
-    };
-  }, [q, category, sort, min, max, page]);
+    return () => controller.abort();
+  }, [q, category, sort, min, max, page, retry]);
 
   function update(changes: Record<string, string | null>, resetPage = true) {
     const next = new URLSearchParams(search);
@@ -105,7 +107,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
 
   return (
     <StoreLayout>
-      <DemoNotice catalogue={result?.catalogue ?? "demo"} />
+      {result && <DemoNotice catalogue={result.catalogue} />}
 
       {mode === "category" && info ? (
         <CategoryHero category={info} products={result?.products ?? []} />
@@ -227,7 +229,7 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
               <select
                 value={sort}
                 onChange={(event) => update({ sort: event.target.value === "featured" ? null : event.target.value })}
-                className="mt-1 h-11 border border-line bg-deep px-2 text-sm text-ivory focus:border-champagne focus:outline-none"
+                className="mt-1 h-11 border border-line bg-background px-2 text-sm text-foreground focus:border-champagne focus:outline-none"
               >
                 {SORTS.map((entry) => (
                   <option key={entry.key} value={entry.key}>{entry.label}</option>
@@ -239,16 +241,31 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
 
         <p className="mt-5 text-sm text-muted-foreground">
           {activeFilters && <span className="text-foreground">{activeFilters} — </span>}
-          {result ? `${result.total} ${result.total === 1 ? "piece" : "pieces"}` : "Loading…"}
+          {error
+            ? "Catalogue unavailable"
+            : loading
+              ? "Loading…"
+              : result
+                ? `${result.total} ${result.total === 1 ? "piece" : "pieces"}`
+                : "No catalogue loaded"}
           {result && result.pages > 1 && ` · page ${result.page} of ${result.pages}`}
         </p>
       </div>
 
       <div id="category-products" className={`${shell} scroll-mt-32 pb-20 pt-6`}>
         {error && (
-          <div role="alert" className="border border-border bg-secondary/50 px-5 py-6 text-sm">
-            <p className="font-display text-lg">The store is not answering.</p>
-            <p className="mt-2 text-muted-foreground">{error} Try again in a moment.</p>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-5 border border-border bg-secondary/50 px-5 py-6 text-sm">
+            <div>
+              <p className="font-display text-lg">The store is not answering.</p>
+              <p className="mt-2 text-muted-foreground">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="label-caps inline-flex h-11 items-center border border-forest bg-forest px-5 text-ivory hover:border-forest-hover hover:bg-forest-hover"
+            >
+              Try again
+            </button>
           </div>
         )}
 

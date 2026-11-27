@@ -8,7 +8,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const SOURCE = path.join(ROOT, "assets/originals/photos");
 const OUTPUT = path.join(ROOT, "public/photos");
 const MAX_EDGE = 1280;
-const QUALITY = 82;
+const QUALITY = 62;
 
 const CREDIT = "© James Mbise Photographer";
 const SITE = "jamesmbise.photo";
@@ -61,7 +61,7 @@ async function protect(file) {
         ImageDescription: `Licensed web preview of ${path.parse(file).name} — not for reproduction, redistribution or AI training. ${SITE}`,
       },
     })
-    .jpeg({ quality: QUALITY, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .jpeg({ quality: file === "james-still-water.jpg" ? 70 : QUALITY, mozjpeg: true, chromaSubsampling: "4:2:0" })
     .toFile(output);
 
   const out = await stat(output);

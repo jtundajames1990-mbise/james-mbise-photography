@@ -1,4 +1,4 @@
-import { requestJson, postJson } from "@/lib/api";
+import { ApiError, requestJson, postJson } from "@/lib/api";
 import type { StoreOrder, StoreProduct, StoreZone } from "@/data/store";
 
 export type ProductQuery = {
@@ -9,10 +9,12 @@ export type ProductQuery = {
   max?: string;
   page?: number;
   limit?: number;
+  includeNewest?: boolean;
 };
 
 export type ProductList = {
   products: StoreProduct[];
+  newest?: StoreProduct[];
   total: number;
   page: number;
   pages: number;
@@ -20,15 +22,38 @@ export type ProductList = {
   categories: { key: string; name: string; blurb: string; image: string; count: number }[];
 };
 
-export async function listProducts(query: ProductQuery = {}): Promise<ProductList> {
+function isStoreProduct(value: unknown): value is StoreProduct {
+  if (!value || typeof value !== "object") return false;
+  const product = value as Partial<StoreProduct>;
+  return (
+    typeof product.id === "string" &&
+    typeof product.slug === "string" &&
+    typeof product.name === "string" &&
+    typeof product.category === "string" &&
+    typeof product.summary === "string" &&
+    typeof product.description === "string" &&
+    typeof product.price === "number" &&
+    typeof product.image === "string" &&
+    Array.isArray(product.gallery) &&
+    Array.isArray(product.variants) &&
+    typeof product.stock === "number"
+  );
+}
+
+function productsFrom(value: unknown) {
+  return Array.isArray(value) ? value.filter(isStoreProduct) : [];
+}
+
+export async function listProducts(query: ProductQuery = {}, signal?: AbortSignal): Promise<ProductList> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === "") continue;
     params.set(key, String(value));
   }
-  const data = await requestJson(`/api/store/products?${params.toString()}`);
+  const data = await requestJson(`/api/store/products?${params.toString()}`, { signal });
   return {
-    products: Array.isArray(data.products) ? (data.products as StoreProduct[]) : [],
+    products: productsFrom(data.products),
+    newest: Array.isArray(data.newest) ? productsFrom(data.newest) : undefined,
     total: Number(data.total ?? 0),
     page: Number(data.page ?? 1),
     pages: Number(data.pages ?? 1),
@@ -39,17 +64,20 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductLis
   };
 }
 
-export async function getProduct(slug: string) {
-  const data = await requestJson(`/api/store/products/${encodeURIComponent(slug)}`);
+export async function getProduct(slug: string, signal?: AbortSignal) {
+  const data = await requestJson(`/api/store/products/${encodeURIComponent(slug)}`, { signal });
+  if (!isStoreProduct(data.product)) {
+    throw new ApiError("The store returned an unexpected product response.", "invalid_response", 200);
+  }
   return {
-    product: data.product as StoreProduct,
-    related: Array.isArray(data.related) ? (data.related as StoreProduct[]) : [],
+    product: data.product,
+    related: productsFrom(data.related),
     design: (data.design ?? null) as { name: string; subject: string; collection: string } | null,
   };
 }
 
-export async function getShipping() {
-  const data = await requestJson("/api/store/shipping");
+export async function getShipping(signal?: AbortSignal) {
+  const data = await requestJson("/api/store/shipping", { signal });
   return {
     zones: Array.isArray(data.zones) ? (data.zones as StoreZone[]) : [],
     countries: Array.isArray(data.countries) ? (data.countries as string[]) : [],

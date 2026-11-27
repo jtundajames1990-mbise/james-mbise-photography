@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Lock } from "lucide-react";
 import { Link, useRouter } from "@/lib/router";
 import { useStoreCart } from "@/lib/store-cart";
-import { getShipping, getProduct, placeStoreOrder, validateDiscount } from "@/lib/store-client";
+import { getShipping, placeStoreOrder, validateDiscount } from "@/lib/store-client";
 import { saveStoreOrder } from "@/lib/store-orders";
 import { usePageMeta } from "@/lib/meta";
 import { fieldClass, shell } from "@/lib/styles";
@@ -10,10 +10,10 @@ import {
   PAYMENT_METHODS,
   paymentMethodLabels,
   tzs,
-  variantStock,
   type StoreZone,
 } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
+import { imageSources } from "@/lib/images";
 
 type Form = {
   name: string;
@@ -49,6 +49,8 @@ export function StoreCheckoutPage() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [zones, setZones] = useState<StoreZone[]>([]);
   const [shippingLoading, setShippingLoading] = useState(true);
+  const [shippingError, setShippingError] = useState("");
+  const [shippingRetry, setShippingRetry] = useState(0);
   const [countries, setCountries] = useState<string[]>(["Tanzania"]);
   const [code, setCode] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discount: number; kind: string; amount: number } | null>(null);
@@ -65,19 +67,23 @@ export function StoreCheckoutPage() {
   });
 
   useEffect(() => {
-    let alive = true;
-    getShipping()
+    const controller = new AbortController();
+    setShippingLoading(true);
+    setShippingError("");
+    getShipping(controller.signal)
       .then((data) => {
-        if (!alive) return;
+        if (controller.signal.aborted) return;
         setZones(data.zones);
         if (data.countries.length) setCountries(data.countries);
         setShippingLoading(false);
       })
-      .catch(() => setShippingLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
+      .catch((cause: Error) => {
+        if (controller.signal.aborted) return;
+        setShippingError(cause.message);
+        setShippingLoading(false);
+      });
+    return () => controller.abort();
+  }, [shippingRetry]);
 
   const availableZones = useMemo(
     () =>
@@ -128,18 +134,6 @@ export function StoreCheckoutPage() {
     setError("");
     setSubmitting(true);
     try {
-      for (const line of lines) {
-        const { product } = await getProduct(line.slug);
-        if (!product || product.status !== "active") {
-          throw new Error(`${line.name} is no longer available. Remove it from the bag to continue.`);
-        }
-        if (variantStock(product, line.selections) < line.qty) {
-          throw new Error(
-            `${line.name} only has ${variantStock(product, line.selections)} left for that option. Adjust the quantity.`,
-          );
-        }
-        if (line.qty > 10) throw new Error(`${line.name}: the maximum is 10 per order.`);
-      }
       if (!zone) {
         throw new Error("Shipping is not configured for that destination yet. Write to the studio and we will arrange it.");
       }
@@ -253,7 +247,8 @@ export function StoreCheckoutPage() {
                   <select
                     value={form.country}
                     onChange={(event) => set("country", event.target.value)}
-                    className={`${fieldClass} mt-2`}
+                    disabled={shippingLoading || !!shippingError}
+                    className={`${fieldClass} mt-2 disabled:opacity-60`}
                   >
                     {countries.map((country) => (
                       <option key={country} value={country}>{country}</option>
@@ -307,6 +302,17 @@ export function StoreCheckoutPage() {
               <h2 className="label-caps border-b border-border pb-3">Shipping method</h2>
               {shippingLoading ? (
                 <p className="mt-4 text-sm text-muted-foreground" role="status">Checking delivery options…</p>
+              ) : shippingError ? (
+                <div role="alert" className="mt-4 border border-destructive/40 px-4 py-4 text-sm leading-relaxed">
+                  <p className="text-destructive">Shipping options could not be loaded. {shippingError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShippingRetry((value) => value + 1)}
+                    className="label-caps mt-3 underline underline-offset-4"
+                  >
+                    Try shipping again
+                  </button>
+                </div>
               ) : availableZones.length === 0 ? (
                 <p className="mt-4 border border-border bg-secondary/50 px-4 py-4 text-sm leading-relaxed">
                   Shipping to {form.country || "that destination"} has not been configured yet.
@@ -397,7 +403,16 @@ export function StoreCheckoutPage() {
               <ul className="max-h-72 overflow-auto px-5">
                 {lines.map((line) => (
                   <li key={line.key} className="flex gap-3 border-b border-border py-3.5 last:border-b-0">
-                    <img src={line.image} alt="" className="h-16 w-12 shrink-0 object-cover" />
+                    <img
+                      src={line.image}
+                      {...imageSources(line.image, "48px")}
+                      alt=""
+                      width={48}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-16 w-12 shrink-0 object-cover"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-tight">{line.name}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -468,7 +483,7 @@ export function StoreCheckoutPage() {
               <div className="border-t border-border p-5">
                 <button
                   type="submit"
-                  disabled={submitting || !zone || availableZones.length === 0}
+                  disabled={submitting || shippingLoading || !!shippingError || !zone || availableZones.length === 0}
                   className="inline-flex h-12 w-full items-center justify-center gap-2 border border-forest bg-forest label-caps text-ivory transition-colors hover:border-forest-hover hover:bg-forest-hover disabled:pointer-events-none disabled:opacity-40"
                 >
                   <Lock className="size-3.5" strokeWidth={1.75} />

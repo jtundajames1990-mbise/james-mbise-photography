@@ -9,10 +9,12 @@ import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { CategoryIcon } from "@/components/store/CategoryIcon";
 import { DemoNotice } from "@/components/store/DemoNotice";
+import { imageSources } from "@/lib/images";
 
 export function StoreCollections() {
   const [data, setData] = useState<ProductList | null>(null);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   usePageMeta({
     title: "Collections — Safari Store — James Mbise Photographer",
@@ -23,21 +25,24 @@ export function StoreCollections() {
   });
 
   useEffect(() => {
-    let alive = true;
-    listProducts({ sort: "featured", limit: 12 })
-      .then((result) => alive && setData(result))
-      .catch((cause: Error) => alive && setError(cause.message));
-    return () => {
-      alive = false;
-    };
-  }, []);
+    const controller = new AbortController();
+    setError("");
+    listProducts({ sort: "featured", limit: 12 }, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch((cause: Error) => {
+        if (!controller.signal.aborted) setError(cause.message);
+      });
+    return () => controller.abort();
+  }, [retry]);
 
   const counts = new Map((data?.categories ?? []).map((category) => [category.key, category.count]));
   const featured = (data?.products ?? []).filter((product) => product.featured).slice(0, 4);
 
   return (
     <StoreLayout>
-      <DemoNotice catalogue={data?.catalogue ?? "demo"} />
+      {data && <DemoNotice catalogue={data.catalogue} />}
 
       <header className={`${shell} py-12 lg:py-16`}>
         <p className="label-caps text-muted-foreground">Safari Store</p>
@@ -51,9 +56,19 @@ export function StoreCollections() {
 
       {error && (
         <div className={shell}>
-          <p role="alert" className="border border-border bg-secondary/50 px-4 py-3 text-sm">
-            The collections could not load. {error}
-          </p>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-4 border border-border bg-secondary/50 px-5 py-5 text-sm">
+            <div>
+              <p className="font-display text-lg">The collections could not load.</p>
+              <p className="mt-1 text-muted-foreground">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="label-caps inline-flex h-11 items-center border border-forest bg-forest px-5 text-ivory hover:border-forest-hover hover:bg-forest-hover"
+            >
+              Try again
+            </button>
+          </div>
         </div>
       )}
 
@@ -69,8 +84,12 @@ export function StoreCollections() {
               <div className="overflow-hidden">
                 <img
                   src={category.image}
+                  {...imageSources(category.image, "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw")}
                   alt=""
+                  width={960}
+                  height={720}
                   loading={index < 3 ? "eager" : "lazy"}
+                  decoding="async"
                   className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
               </div>

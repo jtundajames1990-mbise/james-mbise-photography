@@ -43,6 +43,7 @@ export function CategoryHero({ category, products }: { category: StoreCategory; 
   }, [category, products]);
 
   const [index, setIndex] = useState(0);
+  const [mounted, setMounted] = useState<Set<number>>(() => new Set([0, 1]));
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(true);
   const current = slides[index] ?? slides[0];
@@ -50,6 +51,14 @@ export function CategoryHero({ category, products }: { category: StoreCategory; 
   useEffect(() => {
     setIndex(0);
   }, [category.key, slides[0]?.image]);
+
+  useEffect(() => {
+    setMounted(new Set([
+      index,
+      (index + 1) % slides.length,
+      (index - 1 + slides.length) % slides.length,
+    ]));
+  }, [index, slides.length]);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
@@ -104,23 +113,28 @@ export function CategoryHero({ category, products }: { category: StoreCategory; 
         <figure
           className="relative order-1 h-[42svh] min-h-[280px] overflow-hidden bg-deep lg:order-2 lg:h-auto lg:min-h-[34rem]"
         >
-          {slides.map((slide, position) => (
-            <img
-              key={slide.image}
-              src={slide.image}
-              {...imageSources(slide.image, "(max-width: 1023px) 100vw, 62vw")}
-              alt={slide.alt}
-              aria-hidden={position !== index}
-              loading={position === 0 ? "eager" : "lazy"}
-              fetchPriority={position === 0 ? "high" : "auto"}
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-              style={{
-                opacity: position === index ? 1 : 0,
-                transform: position === index ? "scale(1)" : "scale(1.025)",
-              }}
-            />
-          ))}
+          {slides.map((slide, position) => {
+            if (!mounted.has(position) && position !== index) return null;
+            return (
+              <img
+                key={slide.image}
+                src={slide.image}
+                {...imageSources(slide.image, "(max-width: 1023px) 100vw, 62vw")}
+                alt={slide.alt}
+                aria-hidden={position !== index}
+                width={1600}
+                height={900}
+                loading={position === 0 ? "eager" : "lazy"}
+                fetchPriority={position === 0 ? "high" : "auto"}
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{
+                  opacity: position === index ? 1 : 0,
+                  transform: position === index ? "scale(1)" : "scale(1.025)",
+                }}
+              />
+            );
+          })}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal/80 via-transparent to-transparent" />
 
           {slides.length > 1 && (

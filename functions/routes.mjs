@@ -371,11 +371,12 @@ export function application({ db, requireUser, verifyIdToken, BackendError, back
   const security = securityApplication({ db, requireAdmin, fail, now, input });
 
   async function upsertContact({ email, name, phone, source, optIn }) {
+    const stamp = now();
     const inserted = rows(await db.from('contacts')
-      .insertIfAbsent({ email, name, phone, source, marketing_opt_in: !!optIn }, { onConflict: 'email' })
+      .insertIfAbsent({ email, name, phone, source, marketing_opt_in: !!optIn, created_at: stamp, updated_at: stamp }, { onConflict: 'email' })
       .select('id'));
     if (!inserted?.length) {
-      const patch = { updated_at: now(), source };
+      const patch = { updated_at: stamp, source };
       if (name) patch.name = name;
       if (phone) patch.phone = phone;
       if (optIn) patch.marketing_opt_in = true;

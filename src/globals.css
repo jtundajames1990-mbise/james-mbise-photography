@@ -20,23 +20,25 @@
 
 /* ————— Brand palette ————— */
 :root {
-  --brand-charcoal: #171a18;
-  --brand-charcoal-deep: #101411;
-  --brand-forest: #183d32;
+  --brand-charcoal: #101713;
+  --brand-charcoal-deep: #0c120f;
+  --brand-elevated: #1a2921;
+  --brand-elevated-soft: #24362c;
+  --brand-forest: #12372a;
   --brand-pine: #12372a;
-  --brand-forest-hover: #245446;
-  --brand-ivory: #f1ebdd;
-  --brand-champagne: #b79a62;
-  --brand-mist: #a6aaa4;
-  --brand-line: #3d4842;
+  --brand-forest-hover: #2f6651;
+  --brand-ivory: #f3ebdd;
+  --brand-champagne: #c5a46d;
+  --brand-mist: #c5cec7;
+  --brand-line: #52645a;
   --brand-white: #ffffff;
 
   --destructive: #d9776a;
-  --chart-1: #b79a62;
+  --chart-1: #c5a46d;
   --chart-2: #245446;
-  --chart-3: #a6aaa4;
+  --chart-3: #c5cec7;
   --chart-4: #3d4842;
-  --chart-5: #f1ebdd;
+  --chart-5: #f3ebdd;
 }
 
 @theme inline {
@@ -72,7 +74,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-charcoal: var(--brand-charcoal);
-  --color-deep: var(--brand-charcoal-deep);
+  --color-deep: var(--brand-elevated);
   --color-forest: var(--brand-forest);
   --color-pine: var(--brand-pine);
   --color-forest-hover: var(--brand-forest-hover);
@@ -102,12 +104,12 @@ body {
 /* Design parameters live in the project stylesheet; the workbench only overrides these variables. */
 :root {
   color-scheme: dark;
-  --site-bg: var(--brand-charcoal);
+  --site-bg: var(--brand-elevated);
   --site-fg: var(--brand-ivory);
   --site-accent: var(--brand-forest);
   --site-on-accent: var(--brand-ivory);
-  --site-surface: var(--brand-charcoal-deep);
-  --site-muted: var(--brand-mist);
+  --site-surface: var(--brand-elevated-soft);
+  --site-muted: #d7ded9;
   --site-border: var(--brand-line);
   --site-brass: var(--brand-champagne);
   --site-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
@@ -121,15 +123,15 @@ body {
 :root {
   --background: var(--site-bg);
   --foreground: var(--site-fg);
-  --card: var(--brand-charcoal-deep);
+  --card: var(--site-surface);
   --card-foreground: var(--site-fg);
-  --popover: var(--brand-charcoal-deep);
+  --popover: var(--site-surface);
   --popover-foreground: var(--site-fg);
   --primary: var(--site-accent);
   --primary-foreground: var(--site-on-accent);
   --secondary: var(--site-surface);
   --secondary-foreground: var(--site-fg);
-  --muted: var(--brand-charcoal-deep);
+  --muted: var(--brand-elevated-soft);
   --muted-foreground: var(--site-muted);
   --accent: var(--brand-forest);
   --accent-foreground: var(--brand-ivory);
@@ -137,7 +139,7 @@ body {
   --input: var(--site-border);
   --ring: var(--brand-champagne);
   --radius: var(--site-radius);
-  --sidebar: var(--brand-charcoal-deep);
+  --sidebar: var(--brand-elevated);
   --sidebar-foreground: var(--site-fg);
   --sidebar-primary: var(--brand-forest);
   --sidebar-primary-foreground: var(--brand-ivory);
@@ -287,6 +289,41 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .fade-up {
     animation: none;
+  }
+}
+
+.ken-burns {
+  animation: ken-burns calc(9000ms * var(--site-motion)) cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+  will-change: transform;
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.035) translate3d(-0.35%, 0, 0);
+  }
+  to {
+    transform: scale(1.105) translate3d(0.35%, -0.5%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ken-burns {
+    animation: none;
+    transform: none;
+  }
+}
+
+@keyframes ken-burns-close {
+  from {
+    transform: scale(1.28) translate3d(-0.35%, 0, 0);
+  }
+  to {
+    transform: scale(1.34) translate3d(0.35%, -0.5%, 0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero-photo-close.ken-burns {
+    animation-name: ken-burns-close;
   }
 }
 

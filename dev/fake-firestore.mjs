@@ -1,7 +1,10 @@
 // Minimal in-memory Firestore REST server for local route tests.
-// It implements the document listing, create, patch, delete and commit calls
-// used by functions/firestore.mjs; it is not a general Firestore emulator.
+// It implements the document listing, structured queries, create, patch,
+// delete and commit calls used by functions/firestore.mjs; it is not a general
+// Firestore emulator.
 import { createServer } from "node:http";
+
+const QUERY_PAGE_SIZE = 300;
 
 function toValue(value) {
   if (value === null) return { nullValue: null };
@@ -42,10 +45,20 @@ function fromFields(fields) {
   return record;
 }
 
+function compareValues(left, right) {
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  if (typeof left === "number" && typeof right === "number") return left - right;
+  return String(left) > String(right) ? 1 : -1;
+}
+
 export async function startFakeFirestore({ projectId = "test-project" } = {}) {
   const prefix = `/v1/projects/${projectId}/databases/(default)/documents`;
   const resourcePrefix = `projects/${projectId}/databases/(default)/documents`;
   const collections = new Map();
+  const queries = [];
+  const queryStats = new Map();
   let sequence = 0;
 
   const table = (name) => {
@@ -85,6 +98,85 @@ export async function startFakeFirestore({ projectId = "test-project" } = {}) {
     for await (const chunk of request) chunks.push(chunk);
     if (!chunks.length) return {};
     try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return {}; }
+  }
+
+  function matchesFilter(id, fields, filter) {
+    if (filter?.fieldFilter) {
+      const { field, op, value } = filter.fieldFilter;
+      const fieldPath = field?.fieldPath;
+      if (!fieldPath || op !== "EQUAL" || !value || typeof value !== "object") throw new Error("INVALID_ARGUMENT");
+      if (fieldPath === "__name__") return id === fromValue(value);
+      return Object.hasOwn(fields, fieldPath) && fields[fieldPath] === fromValue(value);
+    }
+    if (filter?.compositeFilter) {
+      const { op, filters } = filter.compositeFilter;
+      if (op !== "AND" || !Array.isArray(filters) || !filters.length) throw new Error("INVALID_ARGUMENT");
+      return filters.every((entry) => matchesFilter(id, fields, entry));
+    }
+    throw new Error("INVALID_ARGUMENT");
+  }
+
+  function runQuery(collection, body) {
+    const structured = body.structuredQuery;
+    if (!structured || typeof structured !== "object" || Array.isArray(structured)) throw new Error("INVALID_ARGUMENT");
+    const limit = structured.limit === undefined ? Infinity : structured.limit;
+    if (limit !== Infinity && (!Number.isInteger(limit) || limit <= 0)) throw new Error("INVALID_ARGUMENT");
+    const orderBy = structured.orderBy || [];
+    if (!Array.isArray(orderBy) || orderBy.some((entry) => !entry?.field?.fieldPath
+      || !["ASCENDING", "DESCENDING"].includes(entry.direction))) throw new Error("INVALID_ARGUMENT");
+    const selected = structured.select?.fields;
+    if (selected !== undefined && (!Array.isArray(selected) || !selected.length
+      || selected.some((entry) => !entry?.fieldPath))) throw new Error("INVALID_ARGUMENT");
+
+    let stats = queryStats.get(collection);
+    if (!stats) {
+      stats = { requests: 0, documentsScanned: 0 };
+      queryStats.set(collection, stats);
+    }
+    stats.requests += 1;
+
+    const docs = [...table(collection).entries()].sort(([left], [right]) => (left > right ? 1 : left < right ? -1 : 0));
+    const matches = [];
+    for (const [id, doc] of docs) {
+      stats.documentsScanned += 1;
+      if (structured.where && !matchesFilter(id, doc.fields, structured.where)) continue;
+      matches.push([id, doc]);
+      if (!orderBy.length && matches.length >= limit) break;
+    }
+
+    if (orderBy.length) {
+      const orderable = matches.filter(([id, doc]) => orderBy.every(({ field }) => (
+        field.fieldPath === "__name__" || Object.hasOwn(doc.fields, field.fieldPath)
+      )));
+      orderable.sort(([leftId, left], [rightId, right]) => {
+        for (const { field, direction } of orderBy) {
+          const leftValue = field.fieldPath === "__name__" ? leftId : left.fields[field.fieldPath];
+          const rightValue = field.fieldPath === "__name__" ? rightId : right.fields[field.fieldPath];
+          const compared = compareValues(leftValue, rightValue);
+          if (compared) return compared * (direction === "ASCENDING" ? 1 : -1);
+        }
+        return 0;
+      });
+      matches.splice(0, matches.length, ...orderable.slice(0, limit));
+    }
+
+    const offset = Math.max(0, Number(body.pageToken) || 0);
+    const page = matches.slice(offset, offset + QUERY_PAGE_SIZE);
+    const documents = page.map(([id, doc]) => {
+      let fields = doc.fields;
+      if (selected) {
+        fields = {};
+        for (const { fieldPath } of selected) {
+          if (fieldPath !== "__name__" && Object.hasOwn(doc.fields, fieldPath)) fields[fieldPath] = doc.fields[fieldPath];
+        }
+      }
+      return documentFor(collection, id, { ...doc, fields });
+    });
+    const results = documents.map((document) => ({ document }));
+    if (offset + QUERY_PAGE_SIZE < matches.length && results.length) {
+      results[results.length - 1].nextPageToken = String(offset + QUERY_PAGE_SIZE);
+    }
+    return results;
   }
 
   function commit(writes) {
@@ -159,6 +251,20 @@ export async function startFakeFirestore({ projectId = "test-project" } = {}) {
       return send(response, 200, { writeResults: result.results, commitTime: nextTime() });
     }
 
+    if (request.method === "POST" && path.startsWith(`${prefix}/`) && path.endsWith(":runQuery")) {
+      const encodedCollection = path.slice(prefix.length + 1, -":runQuery".length);
+      if (!encodedCollection || encodedCollection.includes("/")) return error(response, 400, "INVALID_ARGUMENT");
+      const body = await bodyOf(request);
+      try {
+        const collection = decodeURIComponent(encodedCollection);
+        const payload = runQuery(collection, body);
+        queries.push({ collection, body, response: payload });
+        return send(response, 200, payload);
+      } catch {
+        return error(response, 400, "INVALID_ARGUMENT");
+      }
+    }
+
     if (!path.startsWith(`${prefix}/`)) return error(response, 404, "NOT_FOUND");
     const rest = path.slice(prefix.length + 1);
     const slash = rest.indexOf("/");
@@ -219,6 +325,12 @@ export async function startFakeFirestore({ projectId = "test-project" } = {}) {
   return {
     baseUrl: `http://127.0.0.1:${address.port}${prefix}`,
     collections,
+    queries,
+    queryStats,
+    resetQueries() {
+      queries.length = 0;
+      queryStats.clear();
+    },
     rows(collection) {
       return [...(collections.get(collection)?.values() || [])].map((doc) => ({ ...doc.fields }));
     },

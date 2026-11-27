@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@/lib/router";
-import { useStoreCart } from "@/lib/store-cart";
+import { useStoreCartActions } from "@/lib/store-cart";
 import {
   categoryName,
   defaultSelections,
@@ -14,7 +14,7 @@ import { imageSources } from "@/lib/images";
 import { BagIcon } from "@/components/site/BagIcon";
 
 export function ProductCard({ product, priority = false }: { product: StoreProduct; priority?: boolean }) {
-  const { add } = useStoreCart();
+  const { add } = useStoreCartActions();
   const selections = defaultSelections(product);
   const stock = stockLabel(product, selections);
   const soldOut = stock.tone === "sold";
@@ -36,6 +36,8 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
           src={product.image}
           {...imageSources(product.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw")}
           alt={`${product.name}${product.demo ? " — design preview" : ""}`}
+          width={640}
+          height={800}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}

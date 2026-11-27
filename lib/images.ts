@@ -1,4 +1,4 @@
-const WIDTHS = [480, 960, 1440];
+const WIDTHS = [480, 960, 1280];
 
 export function imageSources(src: string, sizes: string) {
   if (!src.startsWith("/photos/") || !src.endsWith(".jpg")) {

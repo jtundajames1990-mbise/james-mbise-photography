@@ -19,6 +19,7 @@ const heroBtn =
 export function StoreHome() {
   const [data, setData] = useState<ProductList | null>(null);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   usePageMeta({
     title: "Safari Store — Take the Wild With You — James Mbise Photographer",
@@ -29,31 +30,44 @@ export function StoreHome() {
   });
 
   useEffect(() => {
-    let alive = true;
-    listProducts({ sort: "featured", limit: 8 })
-      .then((result) => alive && setData(result))
-      .catch((cause: Error) => alive && setError(cause.message));
-    return () => {
-      alive = false;
-    };
-  }, []);
+    const controller = new AbortController();
+    setError("");
+    listProducts({ sort: "featured", limit: 8, includeNewest: true }, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch((cause: Error) => {
+        if (!controller.signal.aborted) setError(cause.message);
+      });
+    return () => controller.abort();
+  }, [retry]);
 
   const products = data?.products.filter((product) => product.status !== "draft") ?? [];
   const bestSellers = products.slice(0, 4);
   const photographyGoods = products.filter(
     (product) => product.category === "tshirts" || product.category === "mugs",
   ).slice(0, 3);
+  const newArrivals = (data?.newest ?? [])
+    .filter(
+      (product) =>
+        product.status !== "draft" &&
+        !bestSellers.some((featuredProduct) => featuredProduct.id === product.id),
+    )
+    .slice(0, 4);
+  const categoryCounts = data
+    ? Object.fromEntries(data.categories.map((category) => [category.key, category.count]))
+    : undefined;
 
   return (
     <StoreLayout>
-      <StoreHeroSlider />
+      <StoreHeroSlider categoryCounts={categoryCounts} />
 
-      <DemoNotice catalogue={data?.catalogue ?? "demo"} />
+      {data && <DemoNotice catalogue={data.catalogue} />}
 
       <section className={`${shell} py-16 lg:py-20`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="label-caps text-muted-foreground">Featured collections</p>
+            <p className="label-caps text-muted-foreground">Shop by category</p>
             <h2 className="font-display type-section mt-2">Field kit and studio cloth.</h2>
           </div>
           <Link
@@ -65,7 +79,7 @@ export function StoreHome() {
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {storeCategories.map((category, index) => (
+          {storeCategories.map((category) => (
             <Link
               key={category.key}
               to={`/safari-store/category/${category.key}`}
@@ -75,7 +89,7 @@ export function StoreHome() {
                 src={category.image}
                 {...imageSources(category.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw")}
                 alt=""
-                loading={index < 3 ? "eager" : "lazy"}
+                loading="lazy"
                 decoding="async"
                 className="aspect-[5/4] w-full object-cover opacity-90 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-100"
               />
@@ -98,7 +112,7 @@ export function StoreHome() {
         <div className={`${shell} py-16 lg:py-20`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="label-caps text-ivory/60">Featured pieces</p>
+              <p className="label-caps text-ivory/60">Featured products</p>
               <h2 className="font-display type-section mt-2">Field favourites.</h2>
             </div>
             <Link
@@ -110,9 +124,19 @@ export function StoreHome() {
           </div>
 
           {error && (
-            <p role="alert" className="mt-8 border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
-              The store could not load just now. {error}
-            </p>
+            <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-4 border border-ivory/25 bg-background px-5 py-5 text-sm text-muted-foreground">
+              <div>
+                <p className="font-display text-lg text-foreground">The store could not load just now.</p>
+                <p className="mt-1">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRetry((value) => value + 1)}
+                className={`${heroBtn} border-ivory/45 text-ivory hover:border-ivory hover:bg-ivory/10`}
+              >
+                Try again
+              </button>
+            </div>
           )}
 
           {!data && !error && (
@@ -129,8 +153,8 @@ export function StoreHome() {
 
           {bestSellers.length > 0 && (
             <div className="mt-8 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-              {bestSellers.map((product, index) => (
-                <ProductCard key={product.id} product={product} priority={index < 2} />
+              {bestSellers.map((product) => (
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           )}
@@ -146,6 +170,30 @@ export function StoreHome() {
           )}
         </div>
       </section>
+
+      {newArrivals.length > 0 && (
+        <section className="border-b border-border">
+          <div className={`${shell} py-16 lg:py-20`}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="label-caps text-muted-foreground">New arrivals</p>
+                <h2 className="font-display type-section mt-2">Latest from the field.</h2>
+              </div>
+              <Link
+                to="/safari-store/search?sort=newest"
+                className="label-caps inline-flex items-center gap-2 border-b border-foreground pb-1 hover:opacity-70"
+              >
+                View all new arrivals <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
+            <div className="mt-8 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              {newArrivals.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="bg-deep text-ivory">
         <div className={`${shell} grid gap-10 py-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-20`}>

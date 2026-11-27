@@ -7,10 +7,14 @@ import { usePageMeta } from "@/lib/meta";
 import { shell } from "@/lib/styles";
 import { tzs, type StoreZone } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
+import { imageSources } from "@/lib/images";
 
 export function StoreCartPage() {
   const { lines, subtotal, count, setQty, remove, clear } = useStoreCart();
   const [zones, setZones] = useState<StoreZone[]>([]);
+  const [shippingLoading, setShippingLoading] = useState(true);
+  const [shippingError, setShippingError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   usePageMeta({
     title: "Your bag — Safari Store — James Mbise",
@@ -19,14 +23,22 @@ export function StoreCartPage() {
   });
 
   useEffect(() => {
-    let alive = true;
-    getShipping()
-      .then((data) => alive && setZones(data.zones))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
+    const controller = new AbortController();
+    setShippingLoading(true);
+    setShippingError("");
+    getShipping(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setZones(data.zones);
+        setShippingLoading(false);
+      })
+      .catch((cause: Error) => {
+        if (controller.signal.aborted) return;
+        setShippingError(cause.message);
+        setShippingLoading(false);
+      });
+    return () => controller.abort();
+  }, [retry]);
 
   const lowestFee = zones.length ? Math.min(...zones.map((zone) => zone.fee)) : null;
   const demoLines = lines.filter((line) => line.demo).length;
@@ -94,7 +106,12 @@ export function StoreCartPage() {
                 <Link to={`/safari-store/product/${line.slug}`} className="shrink-0">
                   <img
                     src={line.image}
+                    {...imageSources(line.image, "112px")}
                     alt={line.name}
+                    width={112}
+                    height={144}
+                    loading="lazy"
+                    decoding="async"
                     className="h-32 w-24 object-cover sm:h-36 sm:w-28"
                   />
                 </Link>
@@ -163,7 +180,13 @@ export function StoreCartPage() {
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Shipping</dt>
                   <dd className="text-right text-muted-foreground">
-                    {lowestFee !== null ? `From ${tzs(lowestFee)}` : "At checkout"}
+                    {shippingLoading
+                      ? "Checking…"
+                      : shippingError
+                        ? "Unavailable"
+                        : lowestFee !== null
+                          ? `From ${tzs(lowestFee)}`
+                          : "At checkout"}
                   </dd>
                 </div>
                 <div className="flex justify-between">
@@ -175,6 +198,18 @@ export function StoreCartPage() {
                   <dd className="tabular-nums">{tzs(subtotal)}</dd>
                 </div>
               </dl>
+              {shippingError && (
+                <div role="alert" className="mt-4 border border-destructive/40 px-3 py-3 text-xs leading-relaxed">
+                  <p className="text-destructive">Shipping options could not be loaded. {shippingError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setRetry((value) => value + 1)}
+                    className="label-caps mt-2 underline underline-offset-4"
+                  >
+                    Try shipping again
+                  </button>
+                </div>
+              )}
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 Shipping and any discount are confirmed on the server when the order is placed.
                 Stock is checked again before the order is accepted.

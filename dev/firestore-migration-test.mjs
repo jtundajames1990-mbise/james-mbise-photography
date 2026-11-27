@@ -1,6 +1,6 @@
 // Tests for the one-time Sites -> Firestore copy.
 import { createFirestoreDb } from "../functions/firestore.mjs";
-import { ensureFirestoreMigrated } from "../functions/migrate.mjs";
+import { ensureFirestoreMigrated, shouldUseLegacyFallback } from "../functions/migrate.mjs";
 import { startFakeFirestore } from "./fake-firestore.mjs";
 
 function sourceDb(tables, failing = new Set(), throwing = new Set(), pagedFailing = new Set(), missing = new Set()) {
@@ -167,6 +167,26 @@ const secondSlice = await ensureFirestoreMigrated({ source: resumeSource, target
 const finished = await ensureFirestoreMigrated({ source: resumeSource, target: resumeTarget, maxTables: 100 });
 expect("migration resumes one table per request", firstSlice.status === "running" && firstSlice.completed === 1 && secondSlice.completed === 2);
 expect("resumed migration finishes without losing rows", finished.status === "done" && resumeHarness.rows("posts").length === 1);
+
+const quotaTarget = createFirestoreDb({
+  projectId: "test-project",
+  accessToken: "test-token",
+  baseUrl: "https://firestore.invalid",
+  fetchImpl: async () => new Response(JSON.stringify({ error: { status: "RESOURCE_EXHAUSTED" } }), { status: 429 }),
+});
+let sourceReads = 0;
+let quotaFailure;
+try {
+  await ensureFirestoreMigrated({
+    source: { from() { sourceReads += 1; throw new Error("source should not be read"); } },
+    target: quotaTarget,
+  });
+} catch (error) {
+  quotaFailure = error;
+}
+expect("marker quota failure is safe to identify before copying", quotaFailure?.code === "firestore_unavailable" && quotaFailure?.detail === "RESOURCE_EXHAUSTED" && quotaFailure?.stage === "migration_marker" && sourceReads === 0, JSON.stringify(quotaFailure && { code: quotaFailure.code, detail: quotaFailure.detail, stage: quotaFailure.stage }));
+const fallbackState = { ...quotaFailure, status: "failed" };
+expect("only pre-copy quota failures select the legacy fallback", shouldUseLegacyFallback(fallbackState) === true && shouldUseLegacyFallback({ ...fallbackState, detail: "INTERNAL" }) === false && shouldUseLegacyFallback({ ...fallbackState, stage: "copy" }) === false);
 
 const failed = checks.filter((check) => !check.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} migration checks passed`);
