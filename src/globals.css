@@ -1,0 +1,425 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../vendor/shadcn-tailwind-4.13.0.css";
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
+/* ————— Brand palette ————— */
+:root {
+  --brand-charcoal: #252724;
+  --brand-charcoal-deep: #0c120f;
+  --brand-elevated: #1a2921;
+  --brand-elevated-soft: #24362c;
+  --brand-forest: #173d32;
+  --brand-pine: #173d32;
+  --brand-forest-hover: #24584a;
+  --brand-ivory: #f7f4ec;
+  --brand-champagne: #c5a36a;
+  --brand-signature: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+  --brand-mist: #c5cec7;
+  --brand-line: #52645a;
+  --brand-white: #ffffff;
+  --brand-sand: #e8e0d2;
+  --brand-sand-deep: #ddd3c2;
+  --brand-line-light: #ddd5c6;
+  --brand-gold-ink: #7a5b2c;
+
+  --destructive: #d9776a;
+  --chart-1: #c5a36a;
+  --chart-2: #245446;
+  --chart-3: #c5cec7;
+  --chart-4: #3d4842;
+  --chart-5: #f7f4ec;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-charcoal: var(--brand-charcoal);
+  --color-deep: var(--brand-elevated);
+  --color-forest: var(--brand-forest);
+  --color-pine: var(--brand-pine);
+  --color-forest-hover: var(--brand-forest-hover);
+  --color-ivory: var(--brand-ivory);
+  --color-champagne: var(--brand-champagne);
+  --color-sand: var(--brand-sand);
+  --color-sand-deep: var(--brand-sand-deep);
+  --color-gold-ink: var(--brand-gold-ink);
+  --color-mist: var(--brand-mist);
+  --color-line: var(--brand-line);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--site-font);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--site-font);
+  font-size: calc(1rem * var(--site-type));
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Design parameters live in the project stylesheet; the workbench only overrides these variables. */
+:root {
+  color-scheme: dark;
+  --site-bg: var(--brand-elevated);
+  --site-fg: var(--brand-ivory);
+  --site-accent: var(--brand-forest);
+  --site-on-accent: var(--brand-ivory);
+  --site-surface: var(--brand-elevated-soft);
+  --site-muted: #d7ded9;
+  --site-border: var(--brand-line);
+  --site-brass: var(--brand-champagne);
+  --site-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+  --site-radius: 0px;
+  --site-space: 1;
+  --site-type: 1;
+  --site-motion: 1;
+}
+
+:root {
+  --background: var(--site-bg);
+  --foreground: var(--site-fg);
+  --card: var(--site-surface);
+  --card-foreground: var(--site-fg);
+  --popover: var(--site-surface);
+  --popover-foreground: var(--site-fg);
+  --primary: var(--site-accent);
+  --primary-foreground: var(--site-on-accent);
+  --secondary: var(--site-surface);
+  --secondary-foreground: var(--site-fg);
+  --muted: var(--brand-elevated-soft);
+  --muted-foreground: var(--site-muted);
+  --accent: var(--brand-forest);
+  --accent-foreground: var(--brand-ivory);
+  --border: var(--site-border);
+  --input: var(--site-border);
+  --ring: var(--brand-champagne);
+  --radius: var(--site-radius);
+  --sidebar: var(--brand-elevated);
+  --sidebar-foreground: var(--site-fg);
+  --sidebar-primary: var(--brand-forest);
+  --sidebar-primary-foreground: var(--brand-ivory);
+  --sidebar-accent: var(--brand-forest);
+  --sidebar-accent-foreground: var(--brand-ivory);
+  --sidebar-border: var(--site-border);
+  --sidebar-ring: var(--brand-champagne);
+}
+@theme inline {
+  --spacing: calc(0.25rem * var(--site-space));
+  --text-xs: calc(.75rem * var(--site-type));
+  --text-sm: calc(.875rem * var(--site-type));
+  --text-base: calc(1rem * var(--site-type));
+  --text-lg: calc(1.125rem * var(--site-type));
+  --text-xl: calc(1.25rem * var(--site-type));
+  --text-2xl: calc(1.5rem * var(--site-type));
+  --text-3xl: calc(1.875rem * var(--site-type));
+  --text-4xl: calc(2.25rem * var(--site-type));
+  --text-5xl: calc(3rem * var(--site-type));
+  --text-6xl: calc(3.75rem * var(--site-type));
+  --text-7xl: calc(4.5rem * var(--site-type));
+  --text-8xl: calc(6rem * var(--site-type));
+  --text-9xl: calc(8rem * var(--site-type));
+  --default-transition-duration: calc(150ms * var(--site-motion));
+}
+@layer base {
+  svg.lucide {
+    flex-shrink: 0;
+    stroke-width: 1.5;
+  }
+  button, a { transition-duration: calc(150ms * var(--site-motion)); }
+  @media (prefers-reduced-motion: reduce) {
+    button, a { transition-duration: 0ms; }
+  }
+}
+
+/* ————— Editorial typography and print-room detailing ————— */
+
+.font-display {
+  font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+.font-signature {
+  font-family: var(--brand-signature);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* One documented scale: hero 44–72px, page title 36–56px, section 28–36px, card 18–22px. */
+.type-hero {
+  font-size: calc(clamp(2.85rem, 5.3vw, 4.6rem) * var(--site-type));
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.type-page {
+  font-size: calc(clamp(2.25rem, 4vw, 3.5rem) * var(--site-type));
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+}
+
+.type-section {
+  font-size: calc(clamp(1.75rem, 2.6vw, 2.25rem) * var(--site-type));
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+
+.type-card {
+  font-size: calc(clamp(1.125rem, 1.3vw, 1.375rem) * var(--site-type));
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
+
+.label-caps {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: calc(0.72rem * var(--site-type));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.editorial-body {
+  font-size: calc(1.0625rem * var(--site-type));
+  line-height: 1.8;
+}
+
+.editorial-body > p {
+  margin-top: 1.35em;
+}
+
+.editorial-body > p:first-child {
+  margin-top: 0;
+}
+
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--brand-champagne);
+  outline-offset: 3px;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  /* Only the invoice mounted in the print portal reaches paper. */
+  body.printing-invoice #root {
+    display: none !important;
+  }
+
+  body.printing-invoice .invoice-print-portal {
+    display: block !important;
+  }
+
+  body.printing-invoice .invoice-sheet {
+    max-width: none !important;
+    width: 210mm;
+    box-shadow: none !important;
+  }
+}
+
+.invoice-print-portal {
+  display: none;
+}
+
+::selection {
+  background: var(--brand-champagne);
+  color: var(--brand-charcoal);
+}
+
+.img-zoom img {
+  transition:
+    transform calc(1100ms * var(--site-motion)) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity calc(600ms * var(--site-motion)) ease;
+}
+@media (hover: hover) {
+  .img-zoom:hover img {
+    transform: scale(1.028);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .img-zoom img {
+    transition-duration: 0ms;
+  }
+  .img-zoom:hover img {
+    transform: none;
+  }
+}
+
+.fade-up {
+  animation: fade-up calc(900ms * var(--site-motion)) cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-up {
+    animation: none;
+  }
+}
+
+.ken-burns {
+  animation: ken-burns calc(9000ms * var(--site-motion)) cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+  will-change: transform;
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.035) translate3d(-0.35%, 0, 0);
+  }
+  to {
+    transform: scale(1.105) translate3d(0.35%, -0.5%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ken-burns {
+    animation: none;
+    transform: none;
+  }
+}
+
+@keyframes ken-burns-close {
+  from {
+    transform: scale(1.28) translate3d(-0.35%, 0, 0);
+  }
+  to {
+    transform: scale(1.34) translate3d(0.35%, -0.5%, 0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero-photo-close.ken-burns {
+    animation-name: ken-burns-close;
+  }
+}
+
+/* ————— Safari Store palette ————— */
+@theme inline {
+  --color-store-forest: var(--brand-forest);
+  --color-store-sand: var(--brand-sand);
+  --color-store-gold: var(--brand-champagne);
+  --color-store-paper: var(--brand-ivory);
+  --color-store-charcoal: var(--brand-charcoal);
+}
+
+/* Product pages trade the dark gallery shell for an ivory paper surface.
+   Remapping the semantic tokens locally keeps every child component on-palette
+   without branching each one by tone. */
+.product-surface {
+  color-scheme: light;
+  --background: var(--brand-ivory);
+  --foreground: var(--brand-charcoal);
+  --card: var(--brand-ivory);
+  --card-foreground: var(--brand-charcoal);
+  --popover: var(--brand-ivory);
+  --popover-foreground: var(--brand-charcoal);
+  --primary: var(--brand-forest);
+  --primary-foreground: var(--brand-ivory);
+  --secondary: var(--brand-sand);
+  --secondary-foreground: var(--brand-charcoal);
+  --muted: var(--brand-sand);
+  --muted-foreground: #5b5e56;
+  --border: var(--brand-line-light);
+  --input: var(--brand-line-light);
+  --ring: var(--brand-champagne);
+  --brand-line: var(--brand-line-light);
+  /* Raw champagne fails contrast as ink on ivory, so every gold accent inside
+     a paper surface resolves to the darker gold-ink tone. */
+  --brand-champagne: var(--brand-gold-ink);
+  background-color: var(--brand-ivory);
+  color: var(--brand-charcoal);
+}
+
+.store-display {
+  font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.store-hero-type {
+  font-size: calc(clamp(3.4rem, 7.4vw, 7rem) * var(--site-type));
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+}
+
+/* ————— Image protection (deterrent layer) ————— */
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+[data-protected] {
+  -webkit-user-drag: none;
+}
