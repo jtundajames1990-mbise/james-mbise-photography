@@ -8,7 +8,6 @@ import { storeCategories } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { CategoryIcon } from "@/components/store/CategoryIcon";
-import { DemoNotice } from "@/components/store/DemoNotice";
 import { imageSources } from "@/lib/images";
 
 export function StoreCollections() {
@@ -42,8 +41,6 @@ export function StoreCollections() {
 
   return (
     <StoreLayout>
-      {data && <DemoNotice catalogue={data.catalogue} />}
-
       <header className={`${shell} py-12 lg:py-16`}>
         <p className="label-caps text-muted-foreground">Safari Store</p>
         <h1 className="font-display type-page mt-3">Collections</h1>

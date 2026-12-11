@@ -18,7 +18,7 @@ export type ProductList = {
   total: number;
   page: number;
   pages: number;
-  catalogue: "live" | "demo";
+  catalogue: "live" | "empty";
   categories: { key: string; name: string; blurb: string; image: string; count: number }[];
 };
 
@@ -57,7 +57,7 @@ export async function listProducts(query: ProductQuery = {}, signal?: AbortSigna
     total: Number(data.total ?? 0),
     page: Number(data.page ?? 1),
     pages: Number(data.pages ?? 1),
-    catalogue: data.catalogue === "live" ? "live" : "demo",
+    catalogue: data.catalogue === "live" ? "live" : "empty",
     categories: Array.isArray(data.categories)
       ? (data.categories as ProductList["categories"])
       : [],

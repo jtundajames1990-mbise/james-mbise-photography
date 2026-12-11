@@ -2,6 +2,7 @@
 import { createHmac } from "node:crypto";
 import { application } from "../functions/routes.mjs";
 import { STORE_CATEGORIES } from "../functions/store-catalog.mjs";
+import { STORE_FIXTURES } from "./store-fixtures.mjs";
 
 class BackendError extends Error {
   constructor(code, status) {
@@ -268,26 +269,8 @@ expect("desk starts unconfigured", deskBefore.status === 200 && deskBefore.data.
 const unauthorized = await call("GET", "/api/admin/overview");
 expect("desk routes closed without a session", unauthorized.status === 401 && unauthorized.data.error === "login_required", JSON.stringify(unauthorized.data));
 
-const demoLogin = await call("POST", "/api/studio/demo", {});
-expect("demo login issues a short demo cookie", demoLogin.status === 200 && demoLogin.data.demo === true && demoLogin.data.readOnly === true && sessionCookie.startsWith("studio_session=demo."), JSON.stringify(demoLogin.data));
-const demoSession = await call("GET", "/api/studio/session");
-expect("demo session is clearly marked", demoSession.status === 200 && demoSession.data.signedIn === true && demoSession.data.demo === true && demoSession.data.readOnly === true, JSON.stringify(demoSession.data));
-const demoOverview = await call("GET", "/api/admin/overview");
-expect("demo overview uses sample records", demoOverview.status === 200 && demoOverview.data.demo === true && demoOverview.data.recentOrders?.[0]?.customer_name === "Amina Demo", JSON.stringify(demoOverview.data));
-const demoStore = await call("GET", "/api/admin/store/summary");
-expect("demo store summary contains no live totals", demoStore.status === 200 && demoStore.data.catalogue === "demo" && demoStore.data.revenue === 113000, JSON.stringify(demoStore.data));
-const demoSecurity = await call("GET", "/api/admin/security");
-expect("demo security route does not expose live events", demoSecurity.status === 200 && demoSecurity.data.demo === true && demoSecurity.data.events?.length === 0, JSON.stringify(demoSecurity.data));
-const demoWrite = await call("PATCH", `/api/admin/orders/33333333-3333-4333-8333-333333333333`, { status: "confirmed" });
-expect("demo rejects live admin writes", demoWrite.status === 403 && demoWrite.data.error === "demo_read_only", JSON.stringify(demoWrite.data));
-const demoCustomer = await call("GET", "/api/invoices/INV-DEMO1234");
-expect("demo blocks invoice lookup", demoCustomer.status === 403 && demoCustomer.data.error === "demo_read_only", JSON.stringify(demoCustomer.data));
-const demoPublic = await call("GET", "/api/posts");
-expect("public GET routes remain available in demo", demoPublic.status === 200 && Array.isArray(demoPublic.data.posts), JSON.stringify(demoPublic.data));
-const demoLogout = await call("POST", "/api/studio/logout", {});
-expect("demo sign out clears the demo cookie", demoLogout.status === 200 && sessionCookie === "studio_session=", JSON.stringify(demoLogout.data));
-const demoClosed = await call("GET", "/api/admin/overview");
-expect("demo admin closes after sign out", demoClosed.status === 401 && demoClosed.data.error === "login_required", JSON.stringify(demoClosed.data));
+const demoGone = await call("POST", "/api/studio/demo", {});
+expect("demo desk route is gone", demoGone.status === 404 && demoGone.data.error === "not_found", JSON.stringify(demoGone.data));
 
 const setupStart = await call("POST", "/api/studio/setup/start", {});
 expect("setup issues a one-time key", setupStart.status === 200 && /^[A-Z2-7]{32}$/.test(setupStart.data.secret || ""), JSON.stringify(setupStart.data));
@@ -715,9 +698,19 @@ const alerts = await call("GET", "/api/admin/alerts");
 expect("alerts feed", alerts.status === 200 && alerts.data.alerts.length >= 3 && alerts.data.whatsapp === "255747534320");
 
 // ---- Safari Store --------------------------------------------------------
+const emptyCatalogue = await call("GET", "/api/store/products?limit=48");
+expect("store starts empty without products", emptyCatalogue.status === 200 && emptyCatalogue.data.catalogue === "empty" && emptyCatalogue.data.products.length === 0, JSON.stringify(emptyCatalogue.data).slice(0, 200));
+
+const fixtureStatuses = [];
+for (const fixture of STORE_FIXTURES) {
+  const created = await call("POST", "/api/admin/store/products", fixture);
+  fixtureStatuses.push(created.status);
+}
+expect("store fixtures are created through the owner API", fixtureStatuses.every((status) => status === 201), fixtureStatuses.join(","));
+
 const storeList = await call("GET", "/api/store/products?limit=48");
-expect("store demo catalogue fallback", storeList.status === 200 && storeList.data.catalogue === "demo" && storeList.data.products.length >= 18, JSON.stringify(storeList.data).slice(0, 200));
-expect("store categories counted", storeList.data.categories?.length === STORE_CATEGORIES.length && storeList.data.categories.some((c) => c.key === "tshirts" && c.count >= 3) && storeList.data.categories.some((c) => c.key === "batiki" && c.count === 8));
+expect("seeded catalogue served live", storeList.status === 200 && storeList.data.catalogue === "live" && storeList.data.products.length === STORE_FIXTURES.length, JSON.stringify(storeList.data).slice(0, 200));
+expect("store categories counted", storeList.data.categories?.length === STORE_CATEGORIES.length && storeList.data.categories.some((c) => c.key === "tshirts" && c.count >= 3) && storeList.data.categories.some((c) => c.key === "batiki" && c.count === 1));
 
 const tees = await call("GET", "/api/store/products?category=tshirts&sort=price-asc");
 expect("store category filter", tees.status === 200 && tees.data.products.every((p) => p.category === "tshirts"));
@@ -774,7 +767,7 @@ expect(
   JSON.stringify(storeOrder.data.order),
 );
 expect("store order awaits payment", storeOrder.data.order.status === "awaiting_payment" && storeOrder.data.order.paymentStatus === "pending");
-expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && (await tableRows("store_products")).length === 0);
+expect("store order reserves but does not commit stock", storeOrder.data.order.stockCommitted === false && (await tableRows("store_products")).length === STORE_FIXTURES.length);
 
 const cacheProbeStart = firestoreHarness?.queries.length ?? 0;
 const cachedListOne = await call("GET", "/api/store/products?limit=48&includeNewest=true");
@@ -855,7 +848,7 @@ expect("store inquiry captured", storeInquiry.status === 201);
 
 const summary = await call("GET", "/api/admin/store/summary");
 expect("store summary counts", summary.status === 200 && summary.data.counts.orders === 1 && summary.data.counts.awaitingPayment === 1 && summary.data.counts.discounts === 1);
-expect("store summary exposes demo mode", summary.data.catalogue === "demo");
+expect("store summary reports a live catalogue", summary.data.catalogue === "live");
 
 const storeOrders = await call("GET", "/api/admin/store/orders");
 const storeOrderId = storeOrders.data.orders?.[0]?.id;
@@ -880,7 +873,7 @@ const realProduct = await call("POST", "/api/admin/store/products", {
 expect("admin product created", realProduct.status === 201 && realProduct.data.product.slug === "smoke-store-shirt" && realProduct.data.product.variants.length === 1, JSON.stringify(realProduct.data).slice(0, 200));
 
 const liveList = await call("GET", "/api/store/products");
-expect("live catalogue replaces demo fallback", liveList.status === 200 && liveList.data.catalogue === "live" && liveList.data.products.length === 1);
+expect("live catalogue includes the new product", liveList.status === 200 && liveList.data.catalogue === "live" && liveList.data.products.length === STORE_FIXTURES.length + 1);
 
 const productId = realProduct.data.product.id;
 const patchedProduct = await call("PATCH", `/api/admin/store/products/${productId}`, { price: 95000, featured: false });
@@ -888,8 +881,8 @@ expect("admin product patched", patchedProduct.status === 200 && patchedProduct.
 
 const paidOrder = await call("PATCH", `/api/admin/store/orders/${storeOrderId}`, { paymentStatus: "paid", status: "paid", paymentReference: "TEST-REF-1" });
 expect("payment confirmation allocates stock", paidOrder.status === 200 && paidOrder.data.order.paymentStatus === "paid" && paidOrder.data.order.status === "processing" && paidOrder.data.order.stockCommitted === true, JSON.stringify(paidOrder.data).slice(0, 200));
-const demoStockRows = await tableRows("store_products");
-expect("demo items are not decremented without live rows", demoStockRows.find((p) => p.slug === "smoke-store-shirt")?.variants?.[0]?.options?.[0]?.stock === 5);
+const stockRows = await tableRows("store_products");
+expect("paid orders decrement only the ordered variants", stockRows.find((p) => p.slug === "smoke-store-shirt")?.variants?.[0]?.options?.[0]?.stock === 5);
 
 const discountAfterPay = await call("POST", "/api/store/discounts/validate", { code: "SMOKE10", subtotal: 100000 });
 expect("discount still valid after paid use", discountAfterPay.status === 200);
@@ -960,14 +953,11 @@ expect("store inquiries listed", inquiries.status === 200 && inquiries.data.inqu
 const deletedProduct = await call("DELETE", `/api/admin/store/products/${productId}`);
 const productsAfterDelete = await tableRows("store_products");
 const aliasesAfterDelete = await tableRows("store_slug_aliases");
-expect("admin product deleted", deletedProduct.status === 200 && productsAfterDelete.length === 0);
+expect("admin product deleted", deletedProduct.status === 200 && productsAfterDelete.length === STORE_FIXTURES.length);
 expect("deleting a product retires its slug aliases", aliasesAfterDelete.length === 0, JSON.stringify(aliasesAfterDelete).slice(0, 200));
 
-const imported = await call("POST", "/api/admin/store/products/import-demo");
-const importedProducts = await tableRows("store_products");
-expect("demo catalogue imported", imported.status === 201 && imported.data.created >= 18 && importedProducts.length >= 18);
-const importedList = await call("GET", "/api/store/products?limit=48");
-expect("imported demo products are clearly marked", importedList.data.catalogue === "live" && importedList.data.products.every((p) => p.demo === true));
+const importGone = await call("POST", "/api/admin/store/products/import-demo");
+expect("demo import endpoint is gone", importGone.status === 404 && importGone.data.error === "not_found", JSON.stringify(importGone.data));
 
 // ---- studio sign-in ------------------------------------------------------
 const logout = await call("POST", "/api/studio/logout", {});
@@ -1384,7 +1374,7 @@ expect("product-level reservation is created through checkout", fallbackReservat
 const fallbackDetail = await call("GET", "/api/store/products/still-water-mug");
 expect(
   "products without variants retain product-level reservations",
-  fallbackDetail.status === 200 && fallbackDetail.data.product.demo === true && fallbackDetail.data.product.stock === 16,
+  fallbackDetail.status === 200 && fallbackDetail.data.product.demo === false && fallbackDetail.data.product.stock === 16,
   JSON.stringify(fallbackDetail.data.product),
 );
 const fallbackOversell = await variantCheckout([

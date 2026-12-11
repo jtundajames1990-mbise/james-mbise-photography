@@ -47,7 +47,6 @@ const MESSAGES: Record<string, string> = {
   discount_invalid: "That discount code is not valid for this order.",
   store_unavailable: "The store service is temporarily unavailable. Please try again.",
   login_required: "Your studio session has ended. Sign in again to continue.",
-  demo_read_only: "Demo mode is read-only. Sample data is shown and live changes are disabled.",
   invalid_credentials: "That email and password do not match the studio account.",
   invalid_code: "That verification code was not accepted. Use the current code from your authenticator app or one recovery code.",
   studio_configured: "The studio account has already been set up. Sign in instead.",

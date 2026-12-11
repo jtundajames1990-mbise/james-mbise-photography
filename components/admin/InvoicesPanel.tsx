@@ -193,8 +193,8 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
   );
 }
 
-export function InvoicesPanel({ readOnly = false }: { readOnly?: boolean }) {
-  const canWrite = !readOnly;
+export function InvoicesPanel() {
+  const canWrite = true;
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [profiles, setProfiles] = useState<InvoiceProfile[]>([]);
   const [catalog, setCatalog] = useState<CatalogProduct[]>([]);
@@ -685,11 +685,6 @@ export function InvoicesPanel({ readOnly = false }: { readOnly?: boolean }) {
         </div>
       </div>
 
-      {readOnly && (
-        <p className="mt-4 border border-champagne/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-          Demo mode is read-only. The workflow is visible, but creating, finalizing and recording payments is disabled.
-        </p>
-      )}
       {notice && <p role="status" className="mt-4 border border-champagne/40 px-4 py-3 text-sm text-champagne">{notice}</p>}
       {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
 

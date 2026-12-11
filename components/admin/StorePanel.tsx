@@ -51,7 +51,7 @@ const ORDER_STATUSES = [
 type Section = "overview" | "products" | "designs" | "orders" | "shipping" | "discounts" | "inquiries";
 
 type Summary = {
-  catalogue: "live" | "demo";
+  catalogue: "live" | "empty";
   counts: Record<string, number>;
   revenue: number;
   awaitingValue: number;
@@ -76,7 +76,6 @@ type AdminProduct = {
   available: number;
   sku: string;
   featured: boolean;
-  demo: boolean;
   status: string;
   designId: string | null;
 };
@@ -255,9 +254,9 @@ function StoreOverview() {
     <div>
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Catalogue mode:{" "}
+            Catalogue mode:{" "}
           <span className="font-medium text-foreground">
-            {summary.catalogue === "live" ? "live products" : "demo fallback"}
+            {summary.catalogue === "live" ? "live products" : "no products yet"}
           </span>
         </p>
         <button type="button" onClick={() => void load()} className="label-caps inline-flex items-center gap-2 border border-border px-3 py-2">
@@ -351,7 +350,6 @@ type ProductDraft = {
   gallery: string[];
   variants: StoreVariantGroup[];
   featured: boolean;
-  demo: boolean;
   status: string;
   designId: string;
 };
@@ -371,7 +369,6 @@ const emptyProduct: ProductDraft = {
   gallery: [PHOTOS[0]],
   variants: [],
   featured: false,
-  demo: false,
   status: "draft",
   designId: "",
 };
@@ -427,7 +424,6 @@ function ProductsPanel() {
         options: group.options.map((option) => ({ ...option })),
       })),
       featured: product.featured,
-      demo: product.demo,
       status: product.status,
       designId: product.designId ?? "",
     });
@@ -453,7 +449,6 @@ function ProductsPanel() {
         gallery: draft.gallery,
         variants: draft.variants,
         featured: draft.featured,
-        demo: draft.demo,
         status: draft.status,
         designId: draft.designId || null,
       };
@@ -487,20 +482,6 @@ function ProductsPanel() {
     }
   }
 
-  async function importDemo() {
-    try {
-      const data = await postJson("/api/admin/store/products/import-demo", {});
-      setMessage(
-        Number(data.created) > 0
-          ? `${data.created} demo products imported. They stay marked as demo until you edit and activate them.`
-          : "Nothing imported — matching products already exist.",
-      );
-      await load();
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : "Demo import failed.");
-    }
-  }
-
   function updateVariantGroup(index: number, patch: Partial<StoreVariantGroup>) {
     setDraft((current) =>
       current
@@ -524,16 +505,12 @@ function ProductsPanel() {
         >
           <Plus className="size-3.5" /> New product
         </button>
-        <button type="button" onClick={() => void importDemo()} className="label-caps border border-border px-4 py-2.5">
-          Import demo catalogue
-        </button>
         <button type="button" onClick={() => void load()} className="label-caps inline-flex items-center gap-2 border border-border px-4 py-2.5">
           <RefreshCw className="size-3.5" /> Refresh
         </button>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Only products with status <em>active</em> and stock above zero appear for customers. Imported
-        demo products are clearly marked on the storefront.
+        Only products with status <em>active</em> and stock above zero appear for customers.
       </p>
 
       {message && <Notice tone={message.includes("could not") || message.includes("failed") ? "error" : "ok"}>{message}</Notice>}
@@ -575,7 +552,6 @@ function ProductsPanel() {
                         <p className="leading-tight">{product.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {product.sku}
-                          {product.demo ? " · demo" : ""}
                           {product.featured ? " · featured" : ""}
                         </p>
                       </div>
@@ -606,8 +582,7 @@ function ProductsPanel() {
               {products.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-3 py-8 text-muted-foreground">
-                    No live products yet. Customers see the clearly marked demo catalogue until you
-                    add or import products.
+                    No products yet. Add the first product and activate it to open the shop.
                   </td>
                 </tr>
               )}
@@ -714,10 +689,6 @@ function ProductEditor({
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.featured} onChange={(event) => set("featured", event.target.checked)} className="size-4 accent-foreground" />
             Featured
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.demo} onChange={(event) => set("demo", event.target.checked)} className="size-4 accent-foreground" />
-            Mark as demo
           </label>
         </div>
       </div>

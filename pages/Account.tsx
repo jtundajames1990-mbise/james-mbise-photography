@@ -437,11 +437,6 @@ export function Account() {
                             <div>
                               <p>
                                 {item.name}
-                                {item.demo && (
-                                  <span className="ml-2 border border-champagne/50 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-champagne">
-                                    Demo
-                                  </span>
-                                )}
                               </p>
                               {item.variant && <p className="mt-0.5 text-xs text-muted-foreground">{item.variant}</p>}
                             </div>

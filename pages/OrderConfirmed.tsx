@@ -51,7 +51,7 @@ export function OrderConfirmed() {
             )}{" "}
             were generated automatically and saved to the studio. Payment is
             still simulated — no card was charged and nothing ships from this
-            demo checkout.
+            test checkout.
           </p>
 
           <div className="mt-10">

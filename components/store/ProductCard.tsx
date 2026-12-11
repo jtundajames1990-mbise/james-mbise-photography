@@ -35,7 +35,7 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
         <img
           src={product.image}
           {...imageSources(product.image, "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw")}
-          alt={`${product.name}${product.demo ? " — design preview" : ""}`}
+          alt={product.name}
           width={640}
           height={800}
           loading={priority ? "eager" : "lazy"}
@@ -43,11 +43,6 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
           fetchPriority={priority ? "high" : "auto"}
           className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]"
         />
-        {product.demo && (
-          <span className="absolute left-3 top-3 bg-store-paper/95 px-2 py-1 label-caps text-store-charcoal">
-            Demo
-          </span>
-        )}
         {soldOut && (
           <span className="absolute inset-x-0 bottom-0 bg-charcoal/85 py-2 text-center label-caps text-ivory">
             Sold out
@@ -68,7 +63,6 @@ export function ProductCard({ product, priority = false }: { product: StoreProdu
           <p className="shrink-0 text-right text-sm tabular-nums">{tzs(product.price)}</p>
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {product.demo ? "Design preview · " : ""}
           {stock.text}
         </p>
         <div className="mt-3 flex items-center gap-2">

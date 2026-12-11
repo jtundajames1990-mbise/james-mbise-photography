@@ -138,7 +138,7 @@ export function Checkout() {
             <h1 className="font-display type-page">Checkout</h1>
             <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
               <Lock className="size-3.5" />
-              Demo checkout — no payment is taken and no card details are stored.
+              Test checkout — no payment is taken and no card details are stored.
             </p>
           </div>
 
@@ -269,8 +269,9 @@ export function Checkout() {
           <fieldset>
             <legend className="label-caps border-b border-border pb-3">3 — Payment</legend>
             <div className="mt-4 border border-border bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              This is a demonstration checkout. Use any numbers — nothing is
-              charged, transmitted, or stored.
+              This checkout runs in test mode while no payment provider is
+              connected. Card fields are illustrative — nothing is charged,
+              transmitted, or stored.
             </div>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -328,7 +329,7 @@ export function Checkout() {
               {submitting ? "Placing order…" : `Place order — ${money(total)}`}
             </button>
             <p className="mt-3 text-xs text-muted-foreground">
-              Demo payment — the order is saved for the studio, but no card is
+              Test payment — the order is saved for the studio, but no card is
               charged. Your email and phone are stored so James can follow up.
             </p>
           </div>

@@ -9,7 +9,6 @@ import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
 import { CategoryIcon } from "@/components/store/CategoryIcon";
 import { CategoryHero } from "@/components/store/CategoryHero";
-import { DemoNotice } from "@/components/store/DemoNotice";
 
 const SORTS = [
   { key: "featured", label: "Featured" },
@@ -107,8 +106,6 @@ export function StoreListing({ mode, category: fixedCategory }: { mode: "categor
 
   return (
     <StoreLayout>
-      {result && <DemoNotice catalogue={result.catalogue} />}
-
       {mode === "category" && info ? (
         <CategoryHero category={info} products={result?.products ?? []} />
       ) : (

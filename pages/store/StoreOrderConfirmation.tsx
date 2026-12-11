@@ -115,7 +115,6 @@ function OrderSummary({ order }: { order: StoreOrder }) {
                   <p className="label-caps mt-1 text-muted-foreground">
                     {item.variantLabel ? `${item.variantLabel} · ` : ""}×{item.qty}
                   </p>
-                  {item.demo && <p className="mt-1 text-xs text-store-gold">Demo product</p>}
                 </div>
               </li>
             ))}

@@ -41,7 +41,6 @@ export function StoreCartPage() {
   }, [retry]);
 
   const lowestFee = zones.length ? Math.min(...zones.map((zone) => zone.fee)) : null;
-  const demoLines = lines.filter((line) => line.demo).length;
 
   if (lines.length === 0) {
     return (
@@ -91,14 +90,6 @@ export function StoreCartPage() {
           </button>
         </div>
 
-        {demoLines > 0 && (
-          <p className="mt-6 border border-store-gold/40 bg-store-sand/20 px-4 py-3 text-xs leading-relaxed">
-            {demoLines === 1 ? "One piece in" : `${demoLines} pieces in`} this bag {demoLines === 1 ? "is" : "are"}{" "}
-            from the demo catalogue. Checkout runs in test mode — no payment is taken and nothing
-            ships.
-          </p>
-        )}
-
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
           <ul className="divide-y divide-border border-y border-border">
             {lines.map((line) => (
@@ -122,7 +113,6 @@ export function StoreCartPage() {
                       {line.variantLabel && (
                         <p className="label-caps mt-1.5 text-muted-foreground">{line.variantLabel}</p>
                       )}
-                      {line.demo && <p className="mt-1 text-xs text-store-gold">Demo product</p>}
                     </div>
                     <p className="shrink-0 text-sm tabular-nums">{tzs(line.price * line.qty)}</p>
                   </div>

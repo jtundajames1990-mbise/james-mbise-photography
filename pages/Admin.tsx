@@ -259,8 +259,6 @@ export function Admin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [demoError, setDemoError] = useState("");
   const [mode, setMode] = useState<"login" | "setup" | "reset">("login");
 
   const loadSession = useCallback(async () => {
@@ -273,14 +271,10 @@ export function Admin() {
         email: typeof data.email === "string" ? data.email : "",
         recoveryCodesLeft: typeof data.recoveryCodesLeft === "number" ? data.recoveryCodesLeft : 0,
         createdAt: typeof data.createdAt === "string" ? data.createdAt : "",
-        demo: data.demo === true,
-        readOnly: data.readOnly === true,
-        expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : "",
       };
       setSession(next);
       setError("");
       setErrorCode("");
-      setDemoError("");
       setMode(next.configured ? "login" : "setup");
     } catch (err) {
       setError((err as ApiError).message);
@@ -293,19 +287,6 @@ export function Admin() {
   useEffect(() => {
     void loadSession();
   }, [loadSession]);
-
-  const startDemo = async () => {
-    setDemoBusy(true);
-    setDemoError("");
-    try {
-      await studioPost("/api/studio/demo", {});
-      await loadSession();
-    } catch (cause) {
-      setDemoError(cause instanceof ApiError ? cause.message : "The demo could not be opened. Please try again.");
-    } finally {
-      setDemoBusy(false);
-    }
-  };
 
   const signOut = async () => {
     try {
@@ -360,28 +341,24 @@ export function Admin() {
         <button type="button" onClick={() => void loadSession()} className={`${btnPrimary} mt-8 self-start`}>
           Try again
         </button>
-        <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       </main>
     );
   }
 
   if (session.signedIn) {
     const me: Me = {
-      name: session.demo ? "Demo studio" : "",
+      name: "",
       picture: "",
       isAdmin: true,
       claimed: true,
       email: session.email || "",
-      whatsapp: session.demo ? "255700000000" : "255747534320",
+      whatsapp: "255747534320",
     };
     return (
       <StudioDesk
         me={me}
         recoveryCodesLeft={session.recoveryCodesLeft ?? 0}
         onSignOut={signOut}
-        demo={session.demo}
-        readOnly={session.readOnly}
-        expiresAt={session.expiresAt}
       />
     );
   }
@@ -417,7 +394,6 @@ export function Admin() {
         ) : (
           <SetupWizard onReady={() => void loadSession()} />
         )}
-        <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       </AccessShell>
     );
   }
@@ -439,7 +415,6 @@ export function Admin() {
       lead="Orders, invoices, chats, the journal and the Safari Store are private to the studio. Your password is checked by Firebase, then the desk asks for a code from your authenticator app."
     >
       <LoginPanel onSignedIn={() => void loadSession()} />
-      <DemoAccess onStart={() => void startDemo()} busy={demoBusy} error={demoError} />
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <button
           type="button"
@@ -463,25 +438,7 @@ type StudioSession = {
   email: string;
   recoveryCodesLeft: number;
   createdAt: string;
-  demo: boolean;
-  readOnly: boolean;
-  expiresAt: string;
 };
-
-function DemoAccess({ onStart, busy, error }: { onStart: () => void; busy: boolean; error: string }) {
-  return (
-    <div className="mt-8 border border-champagne/60 bg-secondary/40 p-4">
-      <p className="label-caps text-muted-foreground">Temporary preview</p>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Open the studio desk with sample data only. Live records and changes are disabled.
-      </p>
-      <button type="button" onClick={onStart} disabled={busy} className={`${btnPrimary} mt-4 self-start disabled:opacity-50`}>
-        {busy ? "Opening demo…" : "Open read-only demo"}
-      </button>
-      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-    </div>
-  );
-}
 
 function AccessShell({
   title,
@@ -581,11 +538,16 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
   const [step, setStep] = useState<"intro" | "verify">("intro");
   const [secret, setSecret] = useState("");
   const [otpauth, setOtpauth] = useState("");
-  const [email, setEmail] = useState("hello@jamesmbise.photo");
+  const [email, setEmail] = useState("jtundajames1990@gmail.com");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[]>([]);
+  const [perm, setPerm] = useState("");
+  const [permConfirm, setPermConfirm] = useState("");
+  const [permDone, setPermDone] = useState(false);
+  const [permBusy, setPermBusy] = useState(false);
+  const [permError, setPermError] = useState("");
   const [emailVerified, setEmailVerified] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -614,8 +576,8 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     event.preventDefault();
     setError("");
     setErrorCode("");
-    if (password.length < 12) {
-      setError("Choose a password with at least 12 characters.");
+    if (password.length < 10) {
+      setError("Choose a starting password with at least 10 characters.");
       return;
     }
     if (password !== confirm) {
@@ -664,6 +626,33 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     }
   };
 
+  const rotatePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPermError("");
+    if (perm.length < 12) {
+      setPermError("Choose a permanent password with at least 12 characters.");
+      return;
+    }
+    if (perm === password) {
+      setPermError("Choose a permanent password different from the starting one.");
+      return;
+    }
+    if (perm !== permConfirm) {
+      setPermError("The two new passwords do not match.");
+      return;
+    }
+    setPermBusy(true);
+    try {
+      await firebaseChangePassword(password, perm);
+      await studioPost("/api/studio/password-changed", {});
+      setPermDone(true);
+    } catch (err) {
+      setPermError(firebaseAuthMessage(err));
+    } finally {
+      setPermBusy(false);
+    }
+  };
+
   if (codes.length > 0) {
     return (
       <div className="mt-6">
@@ -690,9 +679,57 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
         )}
         <RecoveryCodeList codes={codes} />
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-        <button type="button" onClick={onReady} className={`${btnPrimary} mt-6 w-full`}>
-          Continue to the desk
-        </button>
+        {permDone ? (
+          <p className="mt-4 border border-champagne/50 px-4 py-3 text-sm leading-relaxed">
+            Permanent password saved. Sign in with it and a current authenticator
+            code from now on.
+          </p>
+        ) : (
+          <form onSubmit={rotatePassword} className="mt-4 border border-border p-5">
+            <p className="label-caps text-muted-foreground">Permanent password</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              The password you just chose was only the starting one. Set the
+              password you will actually sign in with from now on.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="perm-password" className="label-caps mb-2 block">New password</label>
+                <input
+                  id="perm-password"
+                  type="password"
+                  required
+                  minLength={12}
+                  autoComplete="new-password"
+                  value={perm}
+                  onChange={(event) => setPerm(event.target.value)}
+                  className={fieldClass}
+                  placeholder="At least 12 characters"
+                />
+              </div>
+              <div>
+                <label htmlFor="perm-confirm" className="label-caps mb-2 block">Repeat new password</label>
+                <input
+                  id="perm-confirm"
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={permConfirm}
+                  onChange={(event) => setPermConfirm(event.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+            </div>
+            {permError && <p className="mt-3 text-sm text-destructive">{permError}</p>}
+            <button type="submit" disabled={permBusy} className={`${btnPrimary} mt-4 w-full`}>
+              {permBusy ? "Saving…" : "Save permanent password"}
+            </button>
+          </form>
+        )}
+        {permDone && (
+          <button type="button" onClick={onReady} className={`${btnPrimary} mt-6 w-full`}>
+            Continue to the desk
+          </button>
+        )}
       </div>
     );
   }
@@ -701,9 +738,9 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
     return (
       <div className="mt-8">
         <ol className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <li>1. Choose the studio email and a password of at least 12 characters.</li>
+          <li>1. Choose the studio email and a starting password (at least 10 characters).</li>
           <li>2. Add the one-time key to your authenticator app.</li>
-          <li>3. Confirm with the first six-digit code and save your recovery codes.</li>
+          <li>3. Confirm with the first six-digit code, save your recovery codes, then set your permanent password.</li>
           <li>4. Open the Firebase verification email sent to that address.</li>
         </ol>
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
@@ -744,12 +781,12 @@ function SetupWizard({ onReady }: { onReady: () => void }) {
             id="setup-password"
             type="password"
             required
-            minLength={12}
+            minLength={10}
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className={fieldClass}
-            placeholder="At least 12 characters"
+            placeholder="At least 10 characters"
           />
         </div>
         <div>
@@ -953,16 +990,10 @@ function StudioDesk({
   me,
   recoveryCodesLeft,
   onSignOut,
-  demo,
-  readOnly,
-  expiresAt,
 }: {
   me: Me;
   recoveryCodesLeft: number;
   onSignOut: () => Promise<void>;
-  demo: boolean;
-  readOnly: boolean;
-  expiresAt: string;
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -1000,7 +1031,7 @@ function StudioDesk({
     { key: "security" as const, label: "Security", icon: Fingerprint },
     { key: "alerts" as const, label: "Alerts", icon: Bell },
     { key: "account" as const, label: "Account", icon: ShieldCheck },
-  ].filter((item) => !demo || (item.key !== "security" && item.key !== "account"));
+  ];
 
   return (
     <main className={`${shell} py-10 lg:py-14`}>
@@ -1012,9 +1043,7 @@ function StudioDesk({
             The studio, in order.
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            {demo
-              ? `Demo studio · ${me.email}${expiresAt ? ` · expires ${fmtTime(expiresAt)}` : ""}`
-              : `Signed in as ${me.name || "studio owner"} · ${me.email} · 2-step verification on`}
+            {`Signed in as ${me.name || "studio owner"} · ${me.email} · 2-step verification on`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -1041,15 +1070,6 @@ function StudioDesk({
           </button>
         </div>
       </header>
-
-      {readOnly && (
-        <div className="mt-6 border border-champagne/60 bg-secondary/50 px-5 py-4 text-sm">
-          <p className="label-caps text-foreground">Read-only demo — sample data only</p>
-          <p className="mt-2 leading-relaxed text-muted-foreground">
-            Live records and changes are disabled. Buttons that normally edit the desk will be rejected by the server.
-          </p>
-        </div>
-      )}
 
       {overview && (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1089,7 +1109,7 @@ function StudioDesk({
           <OverviewPanel me={me} overview={overview} onGoTo={setTab} />
         )}
         {tab === "orders" && <OrdersPanel />}
-        {tab === "invoices" && <InvoicesPanel readOnly={readOnly} />}
+        {tab === "invoices" && <InvoicesPanel />}
         {tab === "messages" && <ChatsPanel />}
         {tab === "contacts" && <ContactsPanel />}
         {tab === "journal" && <JournalPanel />}

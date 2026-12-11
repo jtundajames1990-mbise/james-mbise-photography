@@ -8,9 +8,9 @@ export const PHOTOS = [
   },
   {
     "file": "/photos/james-ambush.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 141495
+    "width": 1200,
+    "height": 800,
+    "bytes": 113544
   },
   {
     "file": "/photos/james-ascent.jpg",
@@ -32,21 +32,21 @@ export const PHOTOS = [
   },
   {
     "file": "/photos/james-dunes.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 70808
+    "width": 1200,
+    "height": 800,
+    "bytes": 57241
   },
   {
     "file": "/photos/james-harvest.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 86402
+    "width": 1200,
+    "height": 800,
+    "bytes": 70292
   },
   {
     "file": "/photos/james-north-ridge.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 120361
+    "width": 1200,
+    "height": 800,
+    "bytes": 93421
   },
   {
     "file": "/photos/james-portrait.jpg",
@@ -62,21 +62,21 @@ export const PHOTOS = [
   },
   {
     "file": "/photos/james-still-water.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 115704
+    "width": 1200,
+    "height": 800,
+    "bytes": 80604
   },
   {
     "file": "/photos/james-the-crossing.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 135933
+    "width": 1200,
+    "height": 800,
+    "bytes": 107636
   },
   {
     "file": "/photos/james-undertow.jpg",
-    "width": 1280,
-    "height": 853,
-    "bytes": 100860
+    "width": 1200,
+    "height": 800,
+    "bytes": 78674
   },
   {
     "file": "/photos/rental-canon-600.jpg",

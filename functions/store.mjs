@@ -2,7 +2,6 @@
 // recomputed here from the catalogue; the browser only sends slugs and choices.
 import {
   STORE_CATEGORIES,
-  DEMO_PRODUCTS,
   DEFAULT_SHIPPING_ZONES,
 } from './store-catalog.mjs';
 
@@ -113,10 +112,7 @@ export function storeApplication(deps) {
   async function catalog(useCache = true) {
     const load = async () => {
       const live = await liveProducts();
-      const source = live.length
-        ? live
-        : DEMO_PRODUCTS.map((product) => ({ id: `demo:${product.slug}`, ...product }));
-      return { products: source, live: live.length > 0 };
+      return { products: live, live: live.length > 0 };
     };
     return useCache ? cachedPublic('catalogue', 15000, load) : load();
   }
@@ -459,7 +455,7 @@ export function storeApplication(deps) {
         const found = rows(await db.from('store_products')
           .select(PRODUCT_COLS).eq('slug', item.slug).limit(1)) || [];
         const product = found[0];
-        if (!product) continue; // demo fallback rows have no live stock record
+        if (!product) continue; // product removed after the order was placed
         const qty = Number(item.qty) || 0;
         const selections = item.selections || {};
         if (!Array.isArray(product.variants) || product.variants.length === 0) {
@@ -580,7 +576,7 @@ export function storeApplication(deps) {
         total,
         page: safePage,
         pages,
-        catalogue: live ? 'live' : 'demo',
+        catalogue: live ? 'live' : 'empty',
         categories: STORE_CATEGORIES.map((entry) => ({ ...entry, count: counts[entry.key] || 0 })),
       });
     }
@@ -828,11 +824,10 @@ export function storeApplication(deps) {
         .slice(0, 8)
         .map((product) => ({ slug: product.slug, name: product.name, stock: minimumStock(product) }));
       return Response.json({
-        catalogue: products.length ? 'live' : 'demo',
+        catalogue: products.length ? 'live' : 'empty',
         counts: {
           products: products.length,
           activeProducts: products.filter((product) => product.status === 'active').length,
-          demoProducts: products.filter((product) => product.demo).length,
           orders: orderRows.length,
           awaitingPayment: awaiting.length,
           paidOrders: paid.length,
@@ -854,8 +849,7 @@ export function storeApplication(deps) {
       const products = await liveProducts();
       return Response.json({
         products: products.map(outAdminProduct),
-        catalogue: products.length ? 'live' : 'demo',
-        demoCount: products.filter((product) => product.demo).length,
+        catalogue: products.length ? 'live' : 'empty',
       });
     }
 
@@ -935,22 +929,7 @@ export function storeApplication(deps) {
     }
 
     if (path === '/api/admin/store/products/import-demo' && method === 'POST') {
-      await requireAdmin(ctx);
-      const existing = await liveProducts();
-      const slugs = new Set(existing.map((product) => product.slug));
-      let created = 0;
-      for (const product of DEMO_PRODUCTS) {
-        if (slugs.has(product.slug)) continue;
-        rows(await db.from('store_products').insert({
-          id: crypto.randomUUID(),
-          ...product,
-          created_at: now(),
-          updated_at: now(),
-        }).select('id'));
-        created += 1;
-      }
-      publicCache.clear();
-      return Response.json({ created }, { status: created ? 201 : 200 });
+      fail('not_found', 404);
     }
 
     if (path === '/api/admin/store/designs' && method === 'GET') {

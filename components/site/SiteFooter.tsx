@@ -108,7 +108,7 @@ export function SiteFooter() {
             </Link>
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <p>Demo checkout — no card is charged.</p>
+            <p>Test checkout — no card is charged.</p>
             <button
               type="button"
               onClick={toTop}

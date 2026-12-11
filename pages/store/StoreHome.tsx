@@ -9,7 +9,6 @@ import { StoreLayout } from "@/components/store/StoreLayout";
 import { StoreHeroSlider } from "@/components/store/StoreHeroSlider";
 import { ProductCard } from "@/components/store/ProductCard";
 import { CategoryIcon } from "@/components/store/CategoryIcon";
-import { DemoNotice } from "@/components/store/DemoNotice";
 import { imageSources } from "@/lib/images";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 
@@ -61,8 +60,6 @@ export function StoreHome() {
   return (
     <StoreLayout>
       <StoreHeroSlider categoryCounts={categoryCounts} />
-
-      {data && <DemoNotice catalogue={data.catalogue} />}
 
       <section className={`${shell} py-16 lg:py-20`}>
         <div className="flex flex-wrap items-end justify-between gap-4">

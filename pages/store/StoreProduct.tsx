@@ -20,7 +20,6 @@ import {
 } from "@/data/store";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { ProductCard } from "@/components/store/ProductCard";
-import { DemoNotice } from "@/components/store/DemoNotice";
 import { QrPanel } from "@/components/site/QrPanel";
 import { storeProductPath, storeProductUrl } from "@/lib/site-url";
 import { imageSources } from "@/lib/images";
@@ -34,7 +33,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
   const [product, setProduct] = useState<StoreProduct | null>(null);
   const [related, setRelated] = useState<StoreProduct[]>([]);
   const [design, setDesign] = useState<{ name: string; subject: string; collection: string } | null>(null);
-  const [catalogue, setCatalogue] = useState<"live" | "demo">("demo");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [retry, setRetry] = useState(0);
@@ -45,7 +43,7 @@ export function StoreProductPage({ slug }: { slug: string }) {
   usePageMeta({
     title: product ? `${product.name} — Safari Store — James Mbise` : "Product — Safari Store — James Mbise",
     description: product
-      ? `${product.summary} ${product.demo ? "Preview product — demo catalogue." : ""}`.trim()
+      ? product.summary
       : "Safari Store product by James Mbise.",
     path: storeProductPath(product?.slug ?? slug),
     image: product?.image ?? null,
@@ -76,7 +74,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
         setProduct(data.product);
         setRelated(data.related);
         setDesign(data.design);
-        setCatalogue(data.product.demo ? "demo" : "live");
         setSelections(defaultSelections(data.product));
         // Reached through a retired slug: adopt the live address in place so
         // the bar, the share target and the canonical tag all agree.
@@ -212,8 +209,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
 
   return (
     <StoreLayout>
-      <DemoNotice catalogue={catalogue} />
-
       <div className="product-surface">
         <div className={`${shell} py-8 lg:py-10`}>
           <Link
@@ -232,8 +227,8 @@ export function StoreProductPage({ slug }: { slug: string }) {
                     {...imageSources(photos[activeImage] ?? product.image, "(max-width: 1023px) 100vw, 55vw")}
                     alt={
                       product.gallery.length
-                        ? `${product.name} — view ${activeImage + 1}${product.demo ? " (design preview)" : ""}`
-                        : `${product.name}${product.demo ? " — design preview" : ""}`
+                        ? `${product.name} — view ${activeImage + 1}`
+                        : product.name
                     }
                     width={1200}
                     height={1500}
@@ -277,9 +272,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
             <div className="lg:pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="label-caps text-muted-foreground">{categoryName(product.category)}</p>
-                {product.demo && (
-                  <span className="border border-champagne/60 px-2 py-0.5 label-caps text-store-gold">Demo product</span>
-                )}
               </div>
               <h1 className="font-display type-page mt-3 text-balance">{product.name}</h1>
               <p className="mt-4 max-w-lg text-base leading-relaxed text-foreground/75">{product.summary}</p>
@@ -312,7 +304,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
                     }`}
                   />
                   {label.text}
-                  {product.demo && " · demo catalogue"}
                 </p>
               </div>
 
@@ -431,7 +422,6 @@ export function StoreProductPage({ slug }: { slug: string }) {
                     <span>
                       The design features original wildlife photography by James Mbise
                       {design ? ` — “${design.name}”${design.subject ? `, ${design.subject}` : ""}` : ""}.
-                      {product.demo && " This is a preview listing; the printed piece is produced only after stock is configured."}
                     </span>
                   </p>
                 </div>
