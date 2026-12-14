@@ -286,6 +286,39 @@ body {
   display: none;
 }
 
+/* Operator proposal — screen and paper. The global print rules hide every
+   header/footer for the invoice flow, so the proposal document opts back in. */
+.proposal-page {
+  color-scheme: light;
+}
+
+@media print {
+  .proposal-document {
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .proposal-document header,
+  .proposal-document footer {
+    display: block !important;
+  }
+
+  .proposal-document section,
+  .proposal-document article,
+  .proposal-document img,
+  .proposal-document dl,
+  .proposal-document li {
+    break-inside: avoid;
+  }
+
+  .proposal-document h1,
+  .proposal-document h2,
+  .proposal-document h3 {
+    break-after: avoid;
+  }
+}
+
 ::selection {
   background: var(--brand-champagne);
   color: var(--brand-charcoal);

@@ -86,6 +86,14 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
+                to="/operator"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-champagne sm:min-h-0"
+              >
+                Operator desk
+              </Link>
+            </li>
+            <li>
+              <Link
                 to="/admin"
                 className="inline-flex min-h-11 items-center text-xs text-mist underline underline-offset-4 hover:text-champagne sm:min-h-0"
               >

@@ -1,0 +1,1656 @@
+{
+  "proposal_links": [
+    {
+      "id": "13588646-7eab-4722-b2dd-392a306dc5f0",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "72bc3e5b-791e-44cb-895a-cb682adad854",
+      "versionId": "5d567847-3aa1-407e-b4cc-3ee04169cebe",
+      "tokenHash": "8a85c1d49cc03268ccc2faed308d1962a81e5d8dd086470732d0022844e28a5b",
+      "tokenHint": "5-ghHr",
+      "expiresAt": "2026-12-27T23:18:28.244Z",
+      "revokedAt": null,
+      "requiresTravelerInfo": true,
+      "viewCount": 0,
+      "lastViewedAt": null,
+      "createdAt": "2026-12-13T23:18:28.263Z",
+      "createdBy": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+      "id": "bbc498c2-5507-4b64-9b42-f3f646625e66",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "9377fadb-1612-4d61-8ffb-8903d965ab69",
+      "versionId": "145718ea-fd5c-418e-9fc7-8906438d093d",
+      "tokenHash": "11e7323f9a888e5a87b65882a3f77b5d9411c693fb3ee82b9ca58a28ad1c63c5",
+      "tokenHint": "cZZ18z",
+      "expiresAt": "2026-12-27T23:18:28.282Z",
+      "revokedAt": null,
+      "requiresTravelerInfo": false,
+      "viewCount": 0,
+      "lastViewedAt": null,
+      "createdAt": "2026-12-13T23:18:28.282Z",
+      "createdBy": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+      "id": "7e0650f7-0431-4209-a91d-66eb133b2e26",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "9377fadb-1612-4d61-8ffb-8903d965ab69",
+      "versionId": "7d106c64-7fb4-4d3c-9687-60d50c4272ef",
+      "tokenHash": "66493c55874012b9f9f65f59ef099cbdd1e4a8b44091c73c8ba84c938c52345e",
+      "tokenHint": "L7sUej",
+      "expiresAt": "2026-12-27T23:18:28.285Z",
+      "revokedAt": null,
+      "requiresTravelerInfo": false,
+      "viewCount": 0,
+      "lastViewedAt": null,
+      "createdAt": "2026-12-13T23:18:28.291Z",
+      "createdBy": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+      "id": "4cbfb107-b071-4b05-a561-f1202669a4f6",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "8ae67476-5100-4de6-b7ce-04cb383105ce",
+      "versionId": "ab4a2690-a261-447b-9146-c971a2b5a56d",
+      "tokenHash": "e6ac4ccdcc7f7b08ee218769863b7db24a1b897a748a6e9fe46a0133c23465d3",
+      "tokenHint": "96AuOr",
+      "expiresAt": "2026-01-15T00:00:00.000Z",
+      "revokedAt": null,
+      "requiresTravelerInfo": false,
+      "viewCount": 0,
+      "lastViewedAt": null,
+      "createdAt": "2026-12-13T23:18:28.305Z",
+      "createdBy": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+      "id": "5f15679c-3628-4217-858c-926460743568",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "7112d8ed-0d67-4167-97c8-c9349e467175",
+      "versionId": "dff5a01c-1ad6-43fd-bcf5-09a4525df6f6",
+      "tokenHash": "6211417cb2b68378cbfd9244a4672e1d638e41c1f4085c1cfda8d5f8de289d2f",
+      "tokenHint": "a5DvcS",
+      "expiresAt": "2026-12-27T23:18:28.310Z",
+      "revokedAt": null,
+      "requiresTravelerInfo": false,
+      "viewCount": 0,
+      "lastViewedAt": null,
+      "createdAt": "2026-12-13T23:18:28.318Z",
+      "createdBy": "00000000-0000-4000-8000-00000000000a"
+    }
+  ],
+  "proposal_versions": [
+    {
+      "id": "5d567847-3aa1-407e-b4cc-3ee04169cebe",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "72bc3e5b-791e-44cb-895a-cb682adad854",
+      "version": 1,
+      "status": "issued",
+      "snapshot": {
+        "version": 1,
+        "reference": "SAV-LUBQGB",
+        "title": "Classic northern circuit",
+        "introduction": "Four slow days between the baobabs and the crater rim, built around photography rather than a checklist.",
+        "highlights": [],
+        "travelStyle": "mid-range",
+        "language": "English",
+        "country": "Tanzania",
+        "regions": [
+          "Arusha",
+          "Tarangire",
+          "Ngorongoro"
+        ],
+        "heroImage": "",
+        "client": {
+          "name": "Amina Traveller"
+        },
+        "adults": 2,
+        "children": 1,
+        "childrenAges": [],
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-04",
+        "daysCount": 4,
+        "nightsCount": 3,
+        "days": [
+          {
+            "number": 1,
+            "date": "2027-03-01",
+            "title": "Arrive and drive to Tarangire",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "Meet the guide in Arusha and drive south through the Rift Valley, arriving in time for the golden hour.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": false,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 120,
+              "durationMin": 150
+            },
+            "activities": [
+              {
+                "title": "Evening game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 120
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [
+              "Park fees",
+              "Dinner"
+            ],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 2,
+            "date": "2027-03-02",
+            "title": "Silale swamp and river circuits",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "A full day among the herds, with a midday rest in camp and the last light on the water.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 60,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Sunrise game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 180
+              },
+              {
+                "title": "Swamp walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 90
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 3,
+            "date": "2027-03-03",
+            "title": "Ngorongoro highlands",
+            "destination": "Ngorongoro Crater",
+            "route": "",
+            "description": "Climb onto the rim in the afternoon and settle in before an early descent the next morning.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Rim View Lodge",
+              "type": "lodge",
+              "roomType": "Double",
+              "mealPlan": "HB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 160,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Rim walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 60
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 4,
+            "date": "2027-03-04",
+            "title": "Crater floor and return to Arusha",
+            "destination": "Arusha",
+            "route": "",
+            "description": "Descend to the crater floor early, then climb back to Arusha for the evening flight.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "",
+              "type": "",
+              "roomType": "",
+              "mealPlan": ""
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": false,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 210,
+              "durationMin": 300
+            },
+            "activities": [
+              {
+                "title": "Crater descent",
+                "description": "",
+                "startTime": "",
+                "durationMin": 240
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          }
+        ],
+        "optionalActivities": [],
+        "inclusions": {
+          "included": [
+            "All park fees and crater service fees",
+            "Full-board accommodation as listed",
+            "Private Land Cruiser with photography-friendly seating"
+          ],
+          "excluded": [
+            "International flights",
+            "Travel insurance",
+            "Tips and personal items"
+          ],
+          "accommodation": "",
+          "transport": "",
+          "parkFees": "",
+          "activities": ""
+        },
+        "policies": {
+          "bookingConditions": "",
+          "paymentSchedule": "",
+          "cancellationPolicy": "",
+          "childPolicy": "",
+          "luggageGuidance": "",
+          "clothingGuidance": "",
+          "healthPreparation": "",
+          "importantNotes": "",
+          "emergencyContact": ""
+        },
+        "pricing": {
+          "currency": "USD",
+          "total": 5487,
+          "perPerson": 1829,
+          "deposit": 1097.4,
+          "balance": 4389.6,
+          "taxes": [
+            {
+              "id": "t",
+              "label": "VAT",
+              "kind": "percent",
+              "rateBp": 1800,
+              "amount": 837
+            }
+          ],
+          "taxMode": "exclusive",
+          "optionalServices": [],
+          "schedule": [
+            {
+              "label": "Deposit",
+              "amount": 1097.4,
+              "dueDate": "2026-12-20"
+            },
+            {
+              "label": "Balance",
+              "amount": 4389.6,
+              "dueDate": "2027-01-30"
+            }
+          ],
+          "conversion": null
+        },
+        "operator": {
+          "companyName": "Savannah Trails",
+          "email": "owner@example.com",
+          "phone": "+255 700 000 001",
+          "website": "https://savannahtrails.example",
+          "address": "",
+          "logoUrl": "",
+          "brandColor": "#173d32",
+          "footerNote": ""
+        },
+        "issuedAt": "2026-12-13T23:18:28.244Z",
+        "expiresAt": "2026-12-27T23:18:28.244Z",
+        "requiresTravelerInfo": false,
+        "paymentSettings": {
+          "depositDueDays": 7,
+          "balanceDueDaysBeforeStart": 30
+        }
+      },
+      "totals": {
+        "currency": "USD",
+        "total": 5487,
+        "perPerson": 1829,
+        "deposit": 1097.4,
+        "balance": 4389.6
+      },
+      "validUntil": "2026-12-27T23:18:28.244Z",
+      "notes": "",
+      "createdAt": "2026-12-13T23:18:28.246Z",
+      "createdBy": "owner@example.com",
+      "acceptedAt": null,
+      "acceptedBy": null,
+      "declinedAt": null,
+      "declinedBy": null
+    },
+    {
+      "id": "145718ea-fd5c-418e-9fc7-8906438d093d",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "9377fadb-1612-4d61-8ffb-8903d965ab69",
+      "version": 1,
+      "status": "superseded",
+      "snapshot": {
+        "version": 1,
+        "reference": "SAV-7MXTJJ",
+        "title": "Northern circuit, revised",
+        "introduction": "Four slow days between the baobabs and the crater rim, built around photography rather than a checklist.",
+        "highlights": [],
+        "travelStyle": "mid-range",
+        "language": "English",
+        "country": "Tanzania",
+        "regions": [
+          "Arusha",
+          "Tarangire",
+          "Ngorongoro"
+        ],
+        "heroImage": "",
+        "client": {
+          "name": "Amina Traveller"
+        },
+        "adults": 2,
+        "children": 1,
+        "childrenAges": [],
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-04",
+        "daysCount": 4,
+        "nightsCount": 3,
+        "days": [
+          {
+            "number": 1,
+            "date": "2027-03-01",
+            "title": "Arrive and drive to Tarangire",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "Meet the guide in Arusha and drive south through the Rift Valley, arriving in time for the golden hour.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": false,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 120,
+              "durationMin": 150
+            },
+            "activities": [
+              {
+                "title": "Evening game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 120
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [
+              "Park fees",
+              "Dinner"
+            ],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 2,
+            "date": "2027-03-02",
+            "title": "Silale swamp and river circuits",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "A full day among the herds, with a midday rest in camp and the last light on the water.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 60,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Sunrise game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 180
+              },
+              {
+                "title": "Swamp walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 90
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 3,
+            "date": "2027-03-03",
+            "title": "Ngorongoro highlands",
+            "destination": "Ngorongoro Crater",
+            "route": "",
+            "description": "Climb onto the rim in the afternoon and settle in before an early descent the next morning.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Rim View Lodge",
+              "type": "lodge",
+              "roomType": "Double",
+              "mealPlan": "HB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 160,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Rim walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 60
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 4,
+            "date": "2027-03-04",
+            "title": "Crater floor and return to Arusha",
+            "destination": "Arusha",
+            "route": "",
+            "description": "Descend to the crater floor early, then climb back to Arusha for the evening flight.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "",
+              "type": "",
+              "roomType": "",
+              "mealPlan": ""
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": false,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 210,
+              "durationMin": 300
+            },
+            "activities": [
+              {
+                "title": "Crater descent",
+                "description": "",
+                "startTime": "",
+                "durationMin": 240
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          }
+        ],
+        "optionalActivities": [],
+        "inclusions": {
+          "included": [
+            "All park fees and crater service fees",
+            "Full-board accommodation as listed",
+            "Private Land Cruiser with photography-friendly seating"
+          ],
+          "excluded": [
+            "International flights",
+            "Travel insurance",
+            "Tips and personal items"
+          ],
+          "accommodation": "",
+          "transport": "",
+          "parkFees": "",
+          "activities": ""
+        },
+        "policies": {
+          "bookingConditions": "",
+          "paymentSchedule": "",
+          "cancellationPolicy": "",
+          "childPolicy": "",
+          "luggageGuidance": "",
+          "clothingGuidance": "",
+          "healthPreparation": "",
+          "importantNotes": "",
+          "emergencyContact": ""
+        },
+        "pricing": {
+          "currency": "USD",
+          "total": 5487,
+          "perPerson": 1829,
+          "deposit": 1097.4,
+          "balance": 4389.6,
+          "taxes": [
+            {
+              "id": "t",
+              "label": "VAT",
+              "kind": "percent",
+              "rateBp": 1800,
+              "amount": 837
+            }
+          ],
+          "taxMode": "exclusive",
+          "optionalServices": [],
+          "schedule": [
+            {
+              "label": "Deposit",
+              "amount": 1097.4,
+              "dueDate": "2026-12-20"
+            },
+            {
+              "label": "Balance",
+              "amount": 4389.6,
+              "dueDate": "2027-01-30"
+            }
+          ],
+          "conversion": null
+        },
+        "operator": {
+          "companyName": "Savannah Trails",
+          "email": "owner@example.com",
+          "phone": "+255 700 000 001",
+          "website": "https://savannahtrails.example",
+          "address": "",
+          "logoUrl": "",
+          "brandColor": "#173d32",
+          "footerNote": ""
+        },
+        "issuedAt": "2026-12-13T23:18:28.282Z",
+        "expiresAt": "2026-12-27T23:18:28.282Z",
+        "requiresTravelerInfo": false,
+        "paymentSettings": {
+          "depositDueDays": 7,
+          "balanceDueDaysBeforeStart": 30
+        }
+      },
+      "totals": {
+        "currency": "USD",
+        "total": 5487,
+        "perPerson": 1829,
+        "deposit": 1097.4,
+        "balance": 4389.6
+      },
+      "validUntil": "2026-12-27T23:18:28.282Z",
+      "notes": "",
+      "createdAt": "2026-12-13T23:18:28.282Z",
+      "createdBy": "owner@example.com",
+      "acceptedAt": null,
+      "acceptedBy": null,
+      "declinedAt": null,
+      "declinedBy": null
+    },
+    {
+      "id": "7d106c64-7fb4-4d3c-9687-60d50c4272ef",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "9377fadb-1612-4d61-8ffb-8903d965ab69",
+      "version": 2,
+      "status": "issued",
+      "snapshot": {
+        "version": 2,
+        "reference": "SAV-7MXTJJ",
+        "title": "Northern circuit, revised",
+        "introduction": "Four slow days between the baobabs and the crater rim, built around photography rather than a checklist.",
+        "highlights": [],
+        "travelStyle": "mid-range",
+        "language": "English",
+        "country": "Tanzania",
+        "regions": [
+          "Arusha",
+          "Tarangire",
+          "Ngorongoro"
+        ],
+        "heroImage": "",
+        "client": {
+          "name": "Amina Traveller"
+        },
+        "adults": 2,
+        "children": 1,
+        "childrenAges": [],
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-04",
+        "daysCount": 4,
+        "nightsCount": 3,
+        "days": [
+          {
+            "number": 1,
+            "date": "2027-03-01",
+            "title": "Arrive and drive to Tarangire",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "Meet the guide in Arusha and drive south through the Rift Valley, arriving in time for the golden hour.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": false,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 120,
+              "durationMin": 150
+            },
+            "activities": [
+              {
+                "title": "Evening game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 120
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [
+              "Park fees",
+              "Dinner"
+            ],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 2,
+            "date": "2027-03-02",
+            "title": "Silale swamp and river circuits",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "A full day among the herds, with a midday rest in camp and the last light on the water.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 60,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Sunrise game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 180
+              },
+              {
+                "title": "Swamp walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 90
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 3,
+            "date": "2027-03-03",
+            "title": "Ngorongoro highlands",
+            "destination": "Ngorongoro Crater",
+            "route": "",
+            "description": "Climb onto the rim in the afternoon and settle in before an early descent the next morning.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Rim View Lodge",
+              "type": "lodge",
+              "roomType": "Double",
+              "mealPlan": "HB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 160,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Rim walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 60
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 4,
+            "date": "2027-03-04",
+            "title": "Crater floor and return to Arusha",
+            "destination": "Arusha",
+            "route": "",
+            "description": "Descend to the crater floor early, then climb back to Arusha for the evening flight.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "",
+              "type": "",
+              "roomType": "",
+              "mealPlan": ""
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": false,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 210,
+              "durationMin": 300
+            },
+            "activities": [
+              {
+                "title": "Crater descent",
+                "description": "",
+                "startTime": "",
+                "durationMin": 240
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          }
+        ],
+        "optionalActivities": [],
+        "inclusions": {
+          "included": [
+            "All park fees and crater service fees",
+            "Full-board accommodation as listed",
+            "Private Land Cruiser with photography-friendly seating"
+          ],
+          "excluded": [
+            "International flights",
+            "Travel insurance",
+            "Tips and personal items"
+          ],
+          "accommodation": "",
+          "transport": "",
+          "parkFees": "",
+          "activities": ""
+        },
+        "policies": {
+          "bookingConditions": "",
+          "paymentSchedule": "",
+          "cancellationPolicy": "",
+          "childPolicy": "",
+          "luggageGuidance": "",
+          "clothingGuidance": "",
+          "healthPreparation": "",
+          "importantNotes": "",
+          "emergencyContact": ""
+        },
+        "pricing": {
+          "currency": "USD",
+          "total": 5487,
+          "perPerson": 1829,
+          "deposit": 1097.4,
+          "balance": 4389.6,
+          "taxes": [
+            {
+              "id": "t",
+              "label": "VAT",
+              "kind": "percent",
+              "rateBp": 1800,
+              "amount": 837
+            }
+          ],
+          "taxMode": "exclusive",
+          "optionalServices": [],
+          "schedule": [
+            {
+              "label": "Deposit",
+              "amount": 1097.4,
+              "dueDate": "2026-12-20"
+            },
+            {
+              "label": "Balance",
+              "amount": 4389.6,
+              "dueDate": "2027-01-30"
+            }
+          ],
+          "conversion": null
+        },
+        "operator": {
+          "companyName": "Savannah Trails",
+          "email": "owner@example.com",
+          "phone": "+255 700 000 001",
+          "website": "https://savannahtrails.example",
+          "address": "",
+          "logoUrl": "",
+          "brandColor": "#173d32",
+          "footerNote": ""
+        },
+        "issuedAt": "2026-12-13T23:18:28.286Z",
+        "expiresAt": "2026-12-27T23:18:28.285Z",
+        "requiresTravelerInfo": false,
+        "paymentSettings": {
+          "depositDueDays": 7,
+          "balanceDueDaysBeforeStart": 30
+        }
+      },
+      "totals": {
+        "currency": "USD",
+        "total": 5487,
+        "perPerson": 1829,
+        "deposit": 1097.4,
+        "balance": 4389.6
+      },
+      "validUntil": "2026-12-27T23:18:28.285Z",
+      "notes": "",
+      "createdAt": "2026-12-13T23:18:28.288Z",
+      "createdBy": "owner@example.com",
+      "acceptedAt": null,
+      "acceptedBy": null,
+      "declinedAt": null,
+      "declinedBy": null
+    },
+    {
+      "id": "ab4a2690-a261-447b-9146-c971a2b5a56d",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "8ae67476-5100-4de6-b7ce-04cb383105ce",
+      "version": 1,
+      "status": "issued",
+      "snapshot": {
+        "version": 1,
+        "reference": "SAV-RMQX5B",
+        "title": "Serengeti migration, dry season",
+        "introduction": "Four slow days between the baobabs and the crater rim, built around photography rather than a checklist.",
+        "highlights": [],
+        "travelStyle": "mid-range",
+        "language": "English",
+        "country": "Tanzania",
+        "regions": [
+          "Arusha",
+          "Tarangire",
+          "Ngorongoro"
+        ],
+        "heroImage": "",
+        "client": {
+          "name": "Amina Traveller"
+        },
+        "adults": 2,
+        "children": 1,
+        "childrenAges": [],
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-04",
+        "daysCount": 4,
+        "nightsCount": 3,
+        "days": [
+          {
+            "number": 1,
+            "date": "2027-03-01",
+            "title": "Arrive and drive to Tarangire",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "Meet the guide in Arusha and drive south through the Rift Valley, arriving in time for the golden hour.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": false,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 120,
+              "durationMin": 150
+            },
+            "activities": [
+              {
+                "title": "Evening game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 120
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [
+              "Park fees",
+              "Dinner"
+            ],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 2,
+            "date": "2027-03-02",
+            "title": "Silale swamp and river circuits",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "A full day among the herds, with a midday rest in camp and the last light on the water.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 60,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Sunrise game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 180
+              },
+              {
+                "title": "Swamp walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 90
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 3,
+            "date": "2027-03-03",
+            "title": "Ngorongoro highlands",
+            "destination": "Ngorongoro Crater",
+            "route": "",
+            "description": "Climb onto the rim in the afternoon and settle in before an early descent the next morning.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Rim View Lodge",
+              "type": "lodge",
+              "roomType": "Double",
+              "mealPlan": "HB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 160,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Rim walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 60
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 4,
+            "date": "2027-03-04",
+            "title": "Crater floor and return to Arusha",
+            "destination": "Arusha",
+            "route": "",
+            "description": "Descend to the crater floor early, then climb back to Arusha for the evening flight.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "",
+              "type": "",
+              "roomType": "",
+              "mealPlan": ""
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": false,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 210,
+              "durationMin": 300
+            },
+            "activities": [
+              {
+                "title": "Crater descent",
+                "description": "",
+                "startTime": "",
+                "durationMin": 240
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          }
+        ],
+        "optionalActivities": [],
+        "inclusions": {
+          "included": [
+            "All park fees and crater service fees",
+            "Full-board accommodation as listed",
+            "Private Land Cruiser with photography-friendly seating"
+          ],
+          "excluded": [
+            "International flights",
+            "Travel insurance",
+            "Tips and personal items"
+          ],
+          "accommodation": "",
+          "transport": "",
+          "parkFees": "",
+          "activities": ""
+        },
+        "policies": {
+          "bookingConditions": "",
+          "paymentSchedule": "",
+          "cancellationPolicy": "",
+          "childPolicy": "",
+          "luggageGuidance": "",
+          "clothingGuidance": "",
+          "healthPreparation": "",
+          "importantNotes": "",
+          "emergencyContact": ""
+        },
+        "pricing": {
+          "currency": "USD",
+          "total": 5487,
+          "perPerson": 1829,
+          "deposit": 1097.4,
+          "balance": 4389.6,
+          "taxes": [
+            {
+              "id": "t",
+              "label": "VAT",
+              "kind": "percent",
+              "rateBp": 1800,
+              "amount": 837
+            }
+          ],
+          "taxMode": "exclusive",
+          "optionalServices": [],
+          "schedule": [
+            {
+              "label": "Deposit",
+              "amount": 1097.4,
+              "dueDate": "2026-12-20"
+            },
+            {
+              "label": "Balance",
+              "amount": 4389.6,
+              "dueDate": "2027-01-30"
+            }
+          ],
+          "conversion": null
+        },
+        "operator": {
+          "companyName": "Savannah Trails",
+          "email": "owner@example.com",
+          "phone": "+255 700 000 001",
+          "website": "https://savannahtrails.example",
+          "address": "",
+          "logoUrl": "",
+          "brandColor": "#173d32",
+          "footerNote": ""
+        },
+        "issuedAt": "2026-12-13T23:18:28.302Z",
+        "expiresAt": "2026-12-27T23:18:28.302Z",
+        "requiresTravelerInfo": false,
+        "paymentSettings": {
+          "depositDueDays": 7,
+          "balanceDueDaysBeforeStart": 30
+        }
+      },
+      "totals": {
+        "currency": "USD",
+        "total": 5487,
+        "perPerson": 1829,
+        "deposit": 1097.4,
+        "balance": 4389.6
+      },
+      "validUntil": "2026-12-27T23:18:28.302Z",
+      "notes": "",
+      "createdAt": "2026-12-13T23:18:28.303Z",
+      "createdBy": "owner@example.com",
+      "acceptedAt": null,
+      "acceptedBy": null,
+      "declinedAt": null,
+      "declinedBy": null
+    },
+    {
+      "id": "dff5a01c-1ad6-43fd-bcf5-09a4525df6f6",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "7112d8ed-0d67-4167-97c8-c9349e467175",
+      "version": 1,
+      "status": "accepted",
+      "snapshot": {
+        "version": 1,
+        "reference": "SAV-GCX7AS",
+        "title": "Crater and rift valley",
+        "introduction": "Four slow days between the baobabs and the crater rim, built around photography rather than a checklist.",
+        "highlights": [],
+        "travelStyle": "mid-range",
+        "language": "English",
+        "country": "Tanzania",
+        "regions": [
+          "Arusha",
+          "Tarangire",
+          "Ngorongoro"
+        ],
+        "heroImage": "",
+        "client": {
+          "name": "Amina Traveller"
+        },
+        "adults": 2,
+        "children": 1,
+        "childrenAges": [],
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-04",
+        "daysCount": 4,
+        "nightsCount": 3,
+        "days": [
+          {
+            "number": 1,
+            "date": "2027-03-01",
+            "title": "Arrive and drive to Tarangire",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "Meet the guide in Arusha and drive south through the Rift Valley, arriving in time for the golden hour.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": false,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 120,
+              "durationMin": 150
+            },
+            "activities": [
+              {
+                "title": "Evening game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 120
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [
+              "Park fees",
+              "Dinner"
+            ],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 2,
+            "date": "2027-03-02",
+            "title": "Silale swamp and river circuits",
+            "destination": "Tarangire National Park",
+            "route": "",
+            "description": "A full day among the herds, with a midday rest in camp and the last light on the water.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Tarangire River Camp",
+              "type": "tented_camp",
+              "roomType": "Double",
+              "mealPlan": "FB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 60,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Sunrise game drive",
+                "description": "",
+                "startTime": "",
+                "durationMin": 180
+              },
+              {
+                "title": "Swamp walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 90
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 3,
+            "date": "2027-03-03",
+            "title": "Ngorongoro highlands",
+            "destination": "Ngorongoro Crater",
+            "route": "",
+            "description": "Climb onto the rim in the afternoon and settle in before an early descent the next morning.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "Rim View Lodge",
+              "type": "lodge",
+              "roomType": "Double",
+              "mealPlan": "HB"
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": true,
+              "packedLunch": false
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 160,
+              "durationMin": 240
+            },
+            "activities": [
+              {
+                "title": "Rim walk",
+                "description": "",
+                "startTime": "",
+                "durationMin": 60
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          },
+          {
+            "number": 4,
+            "date": "2027-03-04",
+            "title": "Crater floor and return to Arusha",
+            "destination": "Arusha",
+            "route": "",
+            "description": "Descend to the crater floor early, then climb back to Arusha for the evening flight.",
+            "startTime": "",
+            "endTime": "",
+            "accommodation": {
+              "name": "",
+              "type": "",
+              "roomType": "",
+              "mealPlan": ""
+            },
+            "meals": {
+              "breakfast": true,
+              "lunch": true,
+              "dinner": false,
+              "packedLunch": true
+            },
+            "transport": {
+              "vehicle": "Land Cruiser",
+              "guide": "Joseph",
+              "distanceKm": 210,
+              "durationMin": 300
+            },
+            "activities": [
+              {
+                "title": "Crater descent",
+                "description": "",
+                "startTime": "",
+                "durationMin": 240
+              }
+            ],
+            "optionalActivities": [],
+            "parkVisits": [],
+            "included": [],
+            "excluded": [],
+            "images": [],
+            "travelerNotes": ""
+          }
+        ],
+        "optionalActivities": [],
+        "inclusions": {
+          "included": [
+            "All park fees and crater service fees",
+            "Full-board accommodation as listed",
+            "Private Land Cruiser with photography-friendly seating"
+          ],
+          "excluded": [
+            "International flights",
+            "Travel insurance",
+            "Tips and personal items"
+          ],
+          "accommodation": "",
+          "transport": "",
+          "parkFees": "",
+          "activities": ""
+        },
+        "policies": {
+          "bookingConditions": "",
+          "paymentSchedule": "",
+          "cancellationPolicy": "",
+          "childPolicy": "",
+          "luggageGuidance": "",
+          "clothingGuidance": "",
+          "healthPreparation": "",
+          "importantNotes": "",
+          "emergencyContact": ""
+        },
+        "pricing": {
+          "currency": "USD",
+          "total": 5487,
+          "perPerson": 1829,
+          "deposit": 1097.4,
+          "balance": 4389.6,
+          "taxes": [
+            {
+              "id": "t",
+              "label": "VAT",
+              "kind": "percent",
+              "rateBp": 1800,
+              "amount": 837
+            }
+          ],
+          "taxMode": "exclusive",
+          "optionalServices": [],
+          "schedule": [
+            {
+              "label": "Deposit",
+              "amount": 1097.4,
+              "dueDate": "2026-12-20"
+            },
+            {
+              "label": "Balance",
+              "amount": 4389.6,
+              "dueDate": "2027-01-30"
+            }
+          ],
+          "conversion": null
+        },
+        "operator": {
+          "companyName": "Savannah Trails",
+          "email": "owner@example.com",
+          "phone": "+255 700 000 001",
+          "website": "https://savannahtrails.example",
+          "address": "",
+          "logoUrl": "",
+          "brandColor": "#173d32",
+          "footerNote": ""
+        },
+        "issuedAt": "2026-12-13T23:18:28.310Z",
+        "expiresAt": "2026-12-27T23:18:28.310Z",
+        "requiresTravelerInfo": false,
+        "paymentSettings": {
+          "depositDueDays": 7,
+          "balanceDueDaysBeforeStart": 30
+        }
+      },
+      "totals": {
+        "currency": "USD",
+        "total": 5487,
+        "perPerson": 1829,
+        "deposit": 1097.4,
+        "balance": 4389.6
+      },
+      "validUntil": "2026-12-27T23:18:28.310Z",
+      "notes": "",
+      "createdAt": "2026-12-13T23:18:28.310Z",
+      "createdBy": "owner@example.com",
+      "acceptedAt": "2026-12-13T23:18:28.321Z",
+      "acceptedBy": "Amina Traveller <amina@example.com>",
+      "declinedAt": null,
+      "declinedBy": null
+    }
+  ],
+  "op_bookings": [
+    {
+      "id": "51fe41fc-06ae-42ac-93f3-e453c10258e6",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "7112d8ed-0d67-4167-97c8-c9349e467175",
+      "versionId": "dff5a01c-1ad6-43fd-bcf5-09a4525df6f6",
+      "reference": "SAV-GCX7AS",
+      "clientName": "Amina Traveller",
+      "clientEmail": "amina@example.com",
+      "startDate": "2027-03-01",
+      "endDate": "2027-03-04",
+      "currency": "USD",
+      "total": 5487,
+      "deposit": 1097.4,
+      "balance": 4389.6,
+      "paidTotal": 0,
+      "paymentStatus": "unpaid",
+      "status": "pending",
+      "depositDueDate": "2026-12-20",
+      "balanceDueDate": "2027-01-30",
+      "confirmedAt": null,
+      "completedAt": null,
+      "cancelledAt": null,
+      "cancelReason": null,
+      "history": [
+        {
+          "status": "pending",
+          "at": "2026-12-13T23:18:28.321Z",
+          "by": "client:amina@example.com",
+          "note": "Proposal accepted; operator confirmation required."
+        }
+      ],
+      "createdAt": "2026-12-13T23:18:28.321Z",
+      "updatedAt": "2026-12-13T23:18:28.321Z"
+    }
+  ],
+  "proposal_events": [
+    {
+      "id": "a65370fe-e937-4266-822e-876c20991395",
+      "operatorId": "00000000-0000-4000-8000-00000000000a",
+      "itineraryId": "7112d8ed-0d67-4167-97c8-c9349e467175",
+      "versionId": "dff5a01c-1ad6-43fd-bcf5-09a4525df6f6",
+      "linkId": "5f15679c-3628-4217-858c-926460743568",
+      "type": "accepted",
+      "actorName": "Amina Traveller",
+      "actorEmail": "amina@example.com",
+      "message": "We would love to go ahead.",
+      "payload": null,
+      "ipHash": "",
+      "createdAt": "2026-12-13T23:18:28.321Z",
+      "dedupeKey": "accept:dff5a01c-1ad6-43fd-bcf5-09a4525df6f6"
+    }
+  ],
+  "tokens": {
+    "active": "5-ghHrVQm1gkbuwUtCwfzPbECjg6lJuTrIqc0crb_Ks",
+    "superseded": "cZZ18zFLk-Nm9CswCdHU7fNXo6OIwWmqTF1-1n96rWk",
+    "activeTwo": "L7sUej-OLeApEbl96GB0OM2rLEcgw5NHfDTAj59x0eY",
+    "expired": "96AuOrO51M1bHsCbUUc20yfTNLFDGbBKMQWs9PKKXuw",
+    "accepted": "a5DvcSmG3uZbqyNlZNde9NCakHZJ__qoaA1JFJgNw4o"
+  }
+}

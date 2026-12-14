@@ -5,6 +5,7 @@
 import { storeApplication } from './store.mjs';
 import { studioApplication } from './studio-auth.mjs';
 import { customerApplication } from './customer-auth.mjs';
+import { operatorApplication } from './operator.mjs';
 import { securityApplication } from './security.mjs';
 import { invoiceApplication } from './invoices.mjs';
 import { DEFAULT_PROFILES } from './invoice-engine.mjs';
@@ -115,6 +116,10 @@ export function application({ db, requireUser, verifyIdToken, BackendError, back
   }
   const ownerEmail = (admin) => admin?.email || OWNER_EMAIL;
   const security = securityApplication({ db, requireAdmin, fail, now, input });
+  const operator = operatorApplication({
+    db, verifyIdToken, fail, rows, now, input,
+    consume: (bucket, key, limit) => security.consume(bucket, key, limit),
+  });
   const invoices = invoiceApplication({
     db, requireAdmin, fail, rows, now, input, webhookSecret,
     consume: (bucket, key, limit) => security.consume(bucket, key, limit),
@@ -546,6 +551,10 @@ export function application({ db, requireUser, verifyIdToken, BackendError, back
     // ---- customer account --------------------------------------------------
     const customerResponse = await customer(ctx, path);
     if (customerResponse) return customerResponse;
+
+    // ---- tour operator desk and public proposals ---------------------------
+    const operatorResponse = await operator(ctx, path);
+    if (operatorResponse) return operatorResponse;
 
     // ---- security settings, dashboard and blocks --------------------------
     const securityResponse = await security.routes(ctx, path);

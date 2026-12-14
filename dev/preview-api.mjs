@@ -1,6 +1,7 @@
 // Local preview API: in-memory fixture data for browser validation only.
 import { createServer } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { application } from "../functions/routes.mjs";
 import { createIdTokenVerifier } from "../functions/firebase-auth.mjs";
 
@@ -219,6 +220,15 @@ db.add("notifications", [{
   whatsapp_status: "ready",
   created_at: now,
 }]);
+
+// Operator proposal fixtures minted through the real API (scripts in the
+// operator test suite), so the public proposal page can be exercised locally:
+// active, superseded, expired, and accepted states with a pending booking.
+const proposalFixtures = JSON.parse(readFileSync(new URL("./proposal-fixtures.json", import.meta.url), "utf8"));
+for (const table of ["proposal_links", "proposal_versions", "op_bookings", "proposal_events"]) {
+  if (proposalFixtures[table]?.length) db.add(table, proposalFixtures[table]);
+}
+console.log("Proposal preview tokens:", proposalFixtures.tokens);
 
 // The desk UI is gated by a studio session cookie, so the preview fixture carries
 // its own signed-in owner; login itself is exercised by dev/routes-smoke.mjs.

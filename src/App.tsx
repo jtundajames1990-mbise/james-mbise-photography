@@ -34,6 +34,8 @@ const StoreCartPage = lazy(() => import("@/pages/store/StoreCart").then((module)
 const StoreCheckoutPage = lazy(() => import("@/pages/store/StoreCheckout").then((module) => ({ default: module.StoreCheckoutPage })));
 const StoreOrderConfirmationPage = lazy(() => import("@/pages/store/StoreOrderConfirmation").then((module) => ({ default: module.StoreOrderConfirmationPage })));
 const StoreShippingReturns = lazy(() => import("@/pages/store/StoreShippingReturns").then((module) => ({ default: module.StoreShippingReturns })));
+const OperatorDesk = lazy(() => import("@/pages/operator/OperatorDesk").then((module) => ({ default: module.OperatorDesk })));
+const ProposalPage = lazy(() => import("@/pages/Proposal").then((module) => ({ default: module.ProposalPage })));
 import { useImageGuard } from "@/lib/image-guard";
 import { trackPageView, initFirebase } from "@/lib/firebase";
 import { getWork } from "@/data/works";
@@ -234,6 +236,14 @@ function Routes() {
     page = <StoreShippingReturns />;
     managesMeta = true;
     indexable = true;
+  } else if (clean === "/operator" || clean.startsWith("/operator/")) {
+    page = <OperatorDesk />;
+    title = "Operator desk — Things to do and safaris";
+    description = "Build, price and issue private tour proposals from your own workspace.";
+  } else if (clean.startsWith("/proposal/")) {
+    const token = decodeURIComponent(clean.slice("/proposal/".length));
+    page = <ProposalPage token={token} />;
+    title = "Your travel proposal";
   }
 
   useEffect(() => {
@@ -248,7 +258,7 @@ function Routes() {
   useEffect(() => {
     if (previousPath.current === clean) return;
     previousPath.current = clean;
-    if (clean === "/admin" || clean.startsWith("/invoice/")) return;
+    if (clean === "/admin" || clean.startsWith("/invoice/") || clean.startsWith("/operator") || clean.startsWith("/proposal/")) return;
     const timer = window.setTimeout(() => void trackPageView(clean), 900);
     return () => window.clearTimeout(timer);
   }, [clean]);
@@ -268,28 +278,40 @@ function Routes() {
   return <Suspense fallback={<PageLoader />}>{page}</Suspense>;
 }
 
+function AppFrame() {
+  const { path } = useRouter();
+  const standalone =
+    path === "/operator" ||
+    path.startsWith("/operator/") ||
+    path.startsWith("/proposal/");
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main-content"
+        className="fixed left-4 top-4 z-[60] inline-flex min-h-11 -translate-y-40 items-center border border-forest bg-forest px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ivory transition-transform focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      {standalone ? null : <SiteHeader />}
+      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <Routes />
+      </div>
+      {standalone ? null : <SiteFooter />}
+      {standalone ? null : <CartSheet />}
+      {standalone ? null : <ChatWidget />}
+      <Toaster position="bottom-right" />
+    </div>
+  );
+}
+
 export default function App() {
   useImageGuard();
   return (
     <RouterProvider>
       <CartProvider>
         <StoreCartProvider>
-          <div className="flex min-h-dvh flex-col">
-            <a
-              href="#main-content"
-              className="fixed left-4 top-4 z-[60] inline-flex min-h-11 -translate-y-40 items-center border border-forest bg-forest px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ivory transition-transform focus:translate-y-0"
-            >
-              Skip to content
-            </a>
-            <SiteHeader />
-            <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
-              <Routes />
-            </div>
-            <SiteFooter />
-            <CartSheet />
-            <ChatWidget />
-            <Toaster position="bottom-right" />
-          </div>
+          <AppFrame />
         </StoreCartProvider>
       </CartProvider>
     </RouterProvider>
