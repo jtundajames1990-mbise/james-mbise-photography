@@ -400,7 +400,7 @@ test("revoked and expired public links stop working", async () => {
   assert.equal(reissued.status, 201);
   const liveLink = db.table("proposal_links").find((row) => row.id === reissued.json.link.id);
   assert.ok(liveLink);
-  liveLink.expiresAt = "2020-01-01T00:00:00.000Z";
+  liveLink.expires_at = "2020-01-01T00:00:00.000Z";
   const expired = await call("GET", `/api/proposals/${reissued.json.token}`);
   assert.equal(expired.status, 410);
   assert.equal(expired.json.error, "proposal_expired");

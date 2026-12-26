@@ -77,7 +77,55 @@ function has(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key);
 }
 
+// The operator tables store snake_case columns (the Sites DB convention);
+// the rest of this module works with camelCase keys.
+function operatorDb(source) {
+  const column = (key) => String(key).replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+  const field = (key) => String(key).replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+  const record = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [column(key), item]));
+  };
+  const row = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [field(key), item]));
+  };
+  const projection = (cols) => {
+    if (!cols || cols === '*') return '*';
+    return String(cols).split(',').map((name) => {
+      const trimmed = name.trim();
+      return trimmed === '*' ? '*' : column(trimmed);
+    }).join(',');
+  };
+  return {
+    from(table) {
+      let current = source.from(table);
+      const builder = {
+        select(cols) { current = current.select(projection(cols)); return builder; },
+        eq(name, value) { current = current.eq(column(name), value); return builder; },
+        order(name, options) { current = current.order(column(name), options); return builder; },
+        limit(count) { current = current.limit(count); return builder; },
+        insert(values) { current = current.insert(record(values)); return builder; },
+        insertIfAbsent(values, options = {}) {
+          const mapped = options.onConflict ? { ...options, onConflict: column(options.onConflict) } : options;
+          current = current.insertIfAbsent(record(values), mapped);
+          return builder;
+        },
+        update(values) { current = current.update(record(values)); return builder; },
+        then(resolve, reject) {
+          return Promise.resolve(current).then((result) => {
+            if (!result || result.error || !Array.isArray(result.data)) return result;
+            return { ...result, data: result.data.map(row) };
+          }).then(resolve, reject);
+        },
+      };
+      return builder;
+    },
+  };
+}
+
 export function operatorApplication({ db, verifyIdToken, fail, rows, now, input, consume = null }) {
+  db = operatorDb(db);
   // ---------- validation helpers ----------
   const text = (value, min, max) => {
     if (typeof value !== 'string') return null;
