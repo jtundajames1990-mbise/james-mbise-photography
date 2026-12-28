@@ -17,4 +17,3 @@ vibe_images/
 service-account*.json
 *-firebase-adminsdk-*.json
 .vercel/
-dist-invoice/
